@@ -1,0 +1,179 @@
+-- ProofDay: схема базы данных.
+-- Выполни целиком в Supabase → SQL Editor → New query → Run.
+-- Скрипт можно запускать повторно: он ничего не сломает.
+
+-- ───────────── Таблицы ─────────────
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  handle text unique not null check (handle ~ '^[a-z0-9._]{3,24}$'),
+  name text not null check (char_length(name) between 1 and 40),
+  bio text not null default '' check (char_length(bio) <= 160),
+  avatar_color text not null default '#8FD3FF',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.tasks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 140),
+  weight text not null default 'medium' check (weight in ('light', 'medium', 'hard')),
+  visibility text not null default 'public' check (visibility in ('public', 'friends')),
+  start_video_path text,
+  start_video_sec int,
+  started_at timestamptz not null default now(),
+  done_at timestamptz,
+  proof_video_path text,
+  proof_video_sec int,
+  feel text check (feel in ('hard', 'ok', 'joy')),
+  feel_note text check (char_length(feel_note) <= 140),
+  created_at timestamptz not null default now()
+);
+create index if not exists tasks_started_idx on public.tasks (started_at desc);
+create index if not exists tasks_user_idx on public.tasks (user_id, started_at desc);
+
+create table if not exists public.follows (
+  follower_id uuid not null references public.profiles (id) on delete cascade,
+  followee_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (follower_id, followee_id),
+  check (follower_id <> followee_id)
+);
+
+create table if not exists public.likes (
+  task_id uuid not null references public.tasks (id) on delete cascade,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (task_id, user_id)
+);
+
+create table if not exists public.checkins (
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  day date not null,
+  sleep int not null check (sleep between 0 and 2),
+  energy int not null check (energy between 0 and 2),
+  primary key (user_id, day)
+);
+
+create table if not exists public.backlog (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 140),
+  weight text not null default 'medium' check (weight in ('light', 'medium', 'hard')),
+  created_at timestamptz not null default now()
+);
+
+-- «Друзья» = взаимная подписка.
+create or replace function public.are_friends(a uuid, b uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from follows where follower_id = a and followee_id = b)
+     and exists (select 1 from follows where follower_id = b and followee_id = a);
+$$;
+
+-- Пруф нельзя «подделать» задним числом: завершить задачу можно только один раз,
+-- а время завершения ставит сервер, а не телефон.
+create or replace function public.guard_task_update()
+returns trigger language plpgsql as $$
+begin
+  if old.done_at is not null then
+    raise exception 'Задача уже завершена';
+  end if;
+  if new.done_at is not null then
+    if new.proof_video_path is null then
+      raise exception 'Без видео-пруфа галочку поставить нельзя';
+    end if;
+    new.done_at := now();
+  end if;
+  new.started_at := old.started_at;
+  new.user_id := old.user_id;
+  new.start_video_path := old.start_video_path;
+  return new;
+end $$;
+drop trigger if exists guard_task_update on public.tasks;
+create trigger guard_task_update before update on public.tasks
+  for each row execute function public.guard_task_update();
+
+create or replace function public.guard_task_insert()
+returns trigger language plpgsql as $$
+begin
+  new.started_at := now();
+  new.done_at := null;
+  new.proof_video_path := null;
+  return new;
+end $$;
+drop trigger if exists guard_task_insert on public.tasks;
+create trigger guard_task_insert before insert on public.tasks
+  for each row execute function public.guard_task_insert();
+
+-- ───────────── Правила доступа (RLS) ─────────────
+
+alter table public.profiles enable row level security;
+alter table public.tasks enable row level security;
+alter table public.follows enable row level security;
+alter table public.likes enable row level security;
+alter table public.checkins enable row level security;
+alter table public.backlog enable row level security;
+
+drop policy if exists "profiles read" on public.profiles;
+create policy "profiles read" on public.profiles for select to authenticated using (true);
+drop policy if exists "profiles insert own" on public.profiles;
+create policy "profiles insert own" on public.profiles for insert to authenticated with check (id = auth.uid());
+drop policy if exists "profiles update own" on public.profiles;
+create policy "profiles update own" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+
+drop policy if exists "tasks read" on public.tasks;
+create policy "tasks read" on public.tasks for select to authenticated using (
+  user_id = auth.uid()
+  or visibility = 'public'
+  or (visibility = 'friends' and public.are_friends(auth.uid(), user_id))
+);
+drop policy if exists "tasks insert own" on public.tasks;
+create policy "tasks insert own" on public.tasks for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "tasks update own" on public.tasks;
+create policy "tasks update own" on public.tasks for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "tasks delete own" on public.tasks;
+create policy "tasks delete own" on public.tasks for delete to authenticated using (user_id = auth.uid());
+
+drop policy if exists "follows read" on public.follows;
+create policy "follows read" on public.follows for select to authenticated using (true);
+drop policy if exists "follows own" on public.follows;
+create policy "follows own" on public.follows for insert to authenticated with check (follower_id = auth.uid());
+drop policy if exists "unfollow own" on public.follows;
+create policy "unfollow own" on public.follows for delete to authenticated using (follower_id = auth.uid());
+
+drop policy if exists "likes read" on public.likes;
+create policy "likes read" on public.likes for select to authenticated using (true);
+drop policy if exists "likes own" on public.likes;
+create policy "likes own" on public.likes for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "unlike own" on public.likes;
+create policy "unlike own" on public.likes for delete to authenticated using (user_id = auth.uid());
+
+drop policy if exists "checkins own" on public.checkins;
+create policy "checkins own" on public.checkins for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists "backlog own" on public.backlog;
+create policy "backlog own" on public.backlog for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- ───────────── Хранилище видео ─────────────
+-- Закрытое хранилище: видео можно посмотреть, только если видна сама задача
+-- (например, задачи «только друзьям» не увидит посторонний даже по прямой ссылке).
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('videos', 'videos', false, 15728640, array['video/webm', 'video/mp4', 'video/quicktime'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "videos upload own" on storage.objects;
+create policy "videos upload own" on storage.objects for insert to authenticated
+  with check (bucket_id = 'videos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+drop policy if exists "videos read visible" on storage.objects;
+create policy "videos read visible" on storage.objects for select to authenticated using (
+  bucket_id = 'videos' and (
+    (storage.foldername(name))[1] = auth.uid()::text
+    or exists (select 1 from public.tasks t where t.start_video_path = name or t.proof_video_path = name)
+  )
+);
+
+drop policy if exists "videos delete own" on storage.objects;
+create policy "videos delete own" on storage.objects for delete to authenticated
+  using (bucket_id = 'videos' and (storage.foldername(name))[1] = auth.uid()::text);

@@ -1,0 +1,140 @@
+import { useEffect, useState } from 'react';
+import { api, DEMO } from '../lib/api.js';
+import { ago } from '../lib/time.js';
+import { AVATAR_COLORS } from '../themes.js';
+import { Avatar, TempoFace } from './Icons.jsx';
+
+export function Search({ me, followingIds, onToggleFollow, onOpenProfile }) {
+  const [q, setQ] = useState('');
+  const [people, setPeople] = useState(null);
+  useEffect(() => {
+    const t = setTimeout(() => api.searchProfiles(q.trim()).then((ps) => setPeople(ps.filter((p) => p.id !== me.id))).catch(() => setPeople([])), 250);
+    return () => clearTimeout(t);
+  }, [q, me.id]);
+  return (
+    <div className="scroll pad">
+      <div className="h1">Поиск</div>
+      <input className="input mt14" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Найти людей" aria-label="Найти людей" />
+      {!people && <div className="muted pad center">Ищу…</div>}
+      {people && people.length === 0 && <div className="muted pad center">Никого не нашлось.</div>}
+      {(people || []).map((p) => {
+        const f = followingIds.includes(p.id);
+        return (
+          <div key={p.id} className="list-row">
+            <button className="plain" onClick={() => onOpenProfile(p.id)} aria-label={'Профиль ' + p.handle}><Avatar profile={p} size={40} /></button>
+            <button className="plain grow left" onClick={() => onOpenProfile(p.id)}>
+              <div className="strong">{p.handle}</div>
+              <div className="muted small">{p.name}</div>
+            </button>
+            <button className={'chip-btn ' + (f ? 'ghost' : 'solid')} onClick={() => onToggleFollow(p.id, !f)}>{f ? 'Вы подписаны' : 'Подписаться'}</button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function Activity({ onOpenProfile }) {
+  const [items, setItems] = useState(null);
+  useEffect(() => { api.activity().then(setItems).catch(() => setItems([])); }, []);
+  return (
+    <div className="scroll pad">
+      <div className="h1">Активность</div>
+      {!items && <div className="muted pad center">Загружаю…</div>}
+      {items && items.length === 0 && <div className="muted pad center">Здесь появятся поддержки и новые подписчики.</div>}
+      {(items || []).map((a, i) => (
+        <div key={i} className="list-row">
+          <Avatar profile={a.who} size={40} />
+          <div className="grow small"><b>{a.who?.handle}</b> {a.text}</div>
+          <div className="tiny muted2">{ago(a.at)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Auth() {
+  const [mode, setMode] = useState('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true); setMsg('');
+    try {
+      if (mode === 'signup') {
+        const r = await api.signUp(email.trim(), password);
+        if (r.needsConfirm) setMsg('Мы отправили письмо со ссылкой. Подтверди почту и войди.');
+      } else {
+        await api.signIn(email.trim(), password);
+      }
+    } catch (err) {
+      const m = err.message || '';
+      setMsg(m.includes('Invalid login') ? 'Неверная почта или пароль.' : m.includes('already registered') ? 'Такая почта уже зарегистрирована — войди.' : m.includes('Password should') ? 'Пароль должен быть не короче 6 символов.' : 'Ошибка: ' + m);
+    }
+    setBusy(false);
+  };
+
+  return (
+    <div className="screen center-screen">
+      <form className="auth" onSubmit={submit}>
+        <TempoFace size={72} mood="happy" />
+        <div className="logo big">Proof<span>Day</span></div>
+        <div className="muted center">Пока ты настраиваешься — кто-то уже делает.<br />Покажи, что делаешь ты.</div>
+        {DEMO && <div className="note-card small">Демо-режим: база ещё не подключена, всё хранится только в этом браузере. Введи любую почту и пароль.</div>}
+        <label className="label" htmlFor="au-email">Почта</label>
+        <input id="au-email" className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <label className="label" htmlFor="au-pass">Пароль</label>
+        <input id="au-pass" className="input" type="password" required minLength={6} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} />
+        <button className="btn btn-accent big full" disabled={busy}>{busy ? 'Секунду…' : mode === 'signup' ? 'Создать аккаунт' : 'Войти'}</button>
+        {msg && <div className="error">{msg}</div>}
+        <button type="button" className="link-btn" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setMsg(''); }}>
+          {mode === 'signup' ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Создать'}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+export function Onboarding({ onSaved, onSignOut }) {
+  const [handle, setHandle] = useState('');
+  const [name, setName] = useState('');
+  const [bio, setBio] = useState('');
+  const [color, setColor] = useState(AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)]);
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const clean = handle.toLowerCase().replace(/[^a-z0-9._]/g, '');
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (clean.length < 3) return setMsg('Ник — минимум 3 символа: латиница, цифры, точка или _.');
+    setBusy(true); setMsg('');
+    try { onSaved(await api.saveProfile({ handle: clean, name: name.trim() || clean, bio: bio.trim(), avatar_color: color })); }
+    catch (err) { setMsg(err.message.includes('duplicate') || err.message.includes('unique') ? 'Этот ник уже занят, выбери другой.' : 'Ошибка: ' + err.message); }
+    setBusy(false);
+  };
+
+  return (
+    <div className="screen center-screen">
+      <form className="auth" onSubmit={submit}>
+        <div className="h1">Давай знакомиться</div>
+        <div className="muted center">Лицо показывать не нужно — только ник и имя.</div>
+        <label className="label" htmlFor="ob-handle">Ник</label>
+        <input id="ob-handle" className="input" value={clean} maxLength={24} onChange={(e) => setHandle(e.target.value)} placeholder="например, vlad.does" autoCapitalize="none" />
+        <label className="label" htmlFor="ob-name">Имя</label>
+        <input id="ob-name" className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="Как тебя называть" />
+        <label className="label" htmlFor="ob-bio">О себе (по желанию)</label>
+        <input id="ob-bio" className="input" value={bio} maxLength={160} onChange={(e) => setBio(e.target.value)} placeholder="Например: борюсь с прокрастинацией публично" />
+        <div className="label">Цвет аватарки</div>
+        <div className="row gap8 wrap">
+          {AVATAR_COLORS.map((c) => <button type="button" key={c} className="swatch" aria-label={'Цвет ' + c} style={{ background: c, outline: color === c ? '2px solid var(--text)' : 'none' }} onClick={() => setColor(c)} />)}
+        </div>
+        <button className="btn btn-accent big full" disabled={busy}>{busy ? 'Сохраняю…' : 'Готово'}</button>
+        {msg && <div className="error">{msg}</div>}
+        <button type="button" className="link-btn" onClick={onSignOut}>Выйти</button>
+      </form>
+    </div>
+  );
+}
