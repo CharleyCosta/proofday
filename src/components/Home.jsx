@@ -68,11 +68,9 @@ export function CheckinSheet({ onSave, onLater }) {
 function Hero() {
   return (
     <section className="hero">
-      <div className="row gap14">
-        <div style={{ padding: 6, flexShrink: 0 }}><TempoFace size={48} /></div>
-        <h1 className="hero-title">Твой дневник прокрастинатора</h1>
-      </div>
-      <p className="hero-sub">Ставь задачи, подтверждай их пруфами и обменивайся достижениями с другими.</p>
+      <div className="hero-orb"><TempoFace size={44} /></div>
+      <h1 className="hero-title">Твой дневник прокрастинатора</h1>
+      <p className="hero-sub">Ставь задачи, подтверждай их пруфами, обменивайся достижениями с другими.</p>
     </section>
   );
 }
