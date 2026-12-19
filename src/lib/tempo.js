@@ -18,7 +18,7 @@ export const ENERGY_OPTS = [['Мало', 'еле встал'], ['Средне', 
 // Простые правила, без ИИ: сон + силы → тип дня → рекомендуемая тяжесть задачи.
 export function tempoAdvice(checkin) {
   if (!checkin) {
-    return { mood: 'calm', rec: null, day: '', text: 'Привет, я Темп. Давай сверимся с твоим состоянием — это 5 секунд. От него зависит, какую задачу лучше взять.' };
+    return { mood: 'calm', rec: null, day: '', text: '' };
   }
   const { sleep, energy } = checkin;
   if (sleep === 0 && energy === 2) {

@@ -5,8 +5,54 @@ import { tempoAdvice, fitTag, WEIGHTS, SLEEP_OPTS, ENERGY_OPTS } from '../lib/te
 import { TempoFace } from './Icons.jsx';
 import Post from './Post.jsx';
 
-export function TempoCard({ checkin, setCheckin, onStart }) {
+const LATER_KEY = 'pd-checkin-later';
+const today = () => new Date().toDateString();
+
+// Окно «Как ты сегодня?»: всплывает через пару секунд, раз в день, пока не ответишь.
+export function CheckinSheet({ onSave, onLater }) {
   const [draft, setDraft] = useState({ sleep: null, energy: null });
+  const pick = (key, v) => {
+    const next = { ...draft, [key]: v };
+    setDraft(next);
+    if (next.sleep !== null && next.energy !== null) setTimeout(() => onSave(next), 250);
+  };
+  return (
+    <div className="sheet-back" onClick={onLater}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="ci-title" onClick={(e) => e.stopPropagation()}>
+        <div className="row gap14">
+          <div style={{ padding: 4, flexShrink: 0 }}><TempoFace size={40} /></div>
+          <div className="grow">
+            <div id="ci-title" className="h3">Как ты сегодня?</div>
+            <div className="muted small mt4">5 секунд — и Темп подскажет, какую задачу лучше взять.</div>
+          </div>
+        </div>
+        <div className="label mt14">Как спал?</div>
+        <div className="grid3 mt8">
+          {SLEEP_OPTS.map(([l, sub], i) => <button key={l} className={'opt tall' + (draft.sleep === i ? ' on' : '')} onClick={() => pick('sleep', i)}><b>{l}</b><span>{sub}</span></button>)}
+        </div>
+        <div className="label mt12">Сколько сил прямо сейчас?</div>
+        <div className="grid3 mt8">
+          {ENERGY_OPTS.map(([l, sub], i) => <button key={l} className={'opt tall' + (draft.energy === i ? ' on' : '')} onClick={() => pick('energy', i)}><b>{l}</b><span>{sub}</span></button>)}
+        </div>
+        <button className="btn btn-ghost full mt14" onClick={onLater}>Позже</button>
+      </div>
+    </div>
+  );
+}
+
+function Hero() {
+  return (
+    <section className="hero">
+      <div className="row gap14">
+        <div style={{ padding: 6, flexShrink: 0 }}><TempoFace size={48} /></div>
+        <h1 className="hero-title">Твой дневник прокрастинатора</h1>
+      </div>
+      <p className="hero-sub">Ставь задачи, подтверждай их пруфами и обменивайся достижениями с другими.</p>
+    </section>
+  );
+}
+
+export function TempoCard({ checkin, onAsk, onReset, onStart }) {
   const [backlog, setBacklog] = useState([]);
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -15,15 +61,6 @@ export function TempoCard({ checkin, setCheckin, onStart }) {
 
   useEffect(() => { api.backlog().then(setBacklog).catch(() => {}); }, []);
 
-  const pick = async (key, v) => {
-    const next = { ...draft, [key]: v };
-    setDraft(next);
-    if (next.sleep !== null && next.energy !== null) {
-      setCheckin(next);
-      api.saveCheckin(next.sleep, next.energy).catch(() => {});
-    }
-  };
-  const reset = () => { setDraft({ sleep: null, energy: null }); setCheckin(null); api.clearCheckin().catch(() => {}); };
   const add = async () => {
     if (!newTitle.trim()) return;
     const b = await api.addBacklog(newTitle.trim(), newWeight);
@@ -34,59 +71,47 @@ export function TempoCard({ checkin, setCheckin, onStart }) {
 
   return (
     <section className="card">
-      <div className="row gap14" style={{ alignItems: 'flex-start' }}>
-        <div style={{ padding: 6, flexShrink: 0 }}><TempoFace mood={advice.mood} size={42} /></div>
-        <div className="grow">
-          <div className="body">{advice.text}</div>
-        </div>
-      </div>
-      {!checkin && (
+      {checkin ? (
         <>
-          <div className="label mt14">Как спал?</div>
-          <div className="grid3 mt8">
-            {SLEEP_OPTS.map(([l, sub], i) => <button key={l} className={'opt tall' + (draft.sleep === i ? ' on' : '')} onClick={() => pick('sleep', i)}><b>{l}</b><span>{sub}</span></button>)}
-          </div>
-          <div className="label mt12">Сколько сил прямо сейчас?</div>
-          <div className="grid3 mt8">
-            {ENERGY_OPTS.map(([l, sub], i) => <button key={l} className={'opt tall' + (draft.energy === i ? ' on' : '')} onClick={() => pick('energy', i)}><b>{l}</b><span>{sub}</span></button>)}
-          </div>
-        </>
-      )}
-      {checkin && (
-        <>
-          <div className="row between mt12">
+          <div className="row between">
             <div className="pill strong">Сегодня: {advice.day}</div>
-            <button className="link-btn" onClick={reset}>Изменить</button>
+            <button className="link-btn" onClick={onReset}>Изменить</button>
           </div>
-          <div className="label mt12">Твой список — выбери сам, что по силам:</div>
-          {sorted.length === 0 && <div className="muted small mt8">Список пуст. Выпиши дела, которые висят, — Темп подскажет, что подходит сегодня.</div>}
-          {sorted.map((b) => {
-            const f = fitTag(advice.rec, b.weight);
-            return (
-              <div key={b.id} className="backlog-row" style={{ opacity: f.ok ? 1 : 0.75 }}>
-                <div className="dots">{WEIGHTS[b.weight].dots}</div>
-                <div className="grow">
-                  <div className="strong small">{b.title}</div>
-                  <div className={'tiny ' + (f.best ? 'accent' : 'muted2')}>{WEIGHTS[b.weight].label} · {f.tag}</div>
-                </div>
-                <button className={'chip-btn ' + (f.best ? 'accent' : 'ghost')} onClick={() => onStart({ title: b.title, weight: b.weight, backlogId: b.id })}>Начать</button>
-              </div>
-            );
-          })}
-          {!adding && <button className="link-btn mt8" onClick={() => setAdding(true)}>+ Добавить дело в список</button>}
-          {adding && (
-            <div className="col gap8 mt8">
-              <input className="input" autoFocus value={newTitle} maxLength={140} onChange={(e) => setNewTitle(e.target.value)} placeholder="Что висит?" aria-label="Новое дело" />
-              <div className="grid3">
-                {Object.entries(WEIGHTS).map(([k, w]) => <button key={k} className={'opt' + (newWeight === k ? ' on' : '')} onClick={() => setNewWeight(k)}>{w.label}</button>)}
-              </div>
-              <div className="grid12">
-                <button className="btn btn-ghost" onClick={() => setAdding(false)}>Отмена</button>
-                <button className="btn btn-accent" onClick={add}>Добавить</button>
-              </div>
-            </div>
-          )}
+          <div className="body soft mt10">{advice.text}</div>
         </>
+      ) : (
+        <button className="ask-row" onClick={onAsk}>
+          <span className="grow left">Как ты сегодня? <span className="muted">Отметить состояние</span></span>
+          <span aria-hidden="true">→</span>
+        </button>
+      )}
+      <div className="label mt14">Твой список — выбери сам, что по силам:</div>
+      {sorted.length === 0 && <div className="muted small mt8">Список пуст. Выпиши дела, которые висят, — Темп подскажет, что подходит сегодня.</div>}
+      {sorted.map((b) => {
+        const f = fitTag(advice.rec, b.weight);
+        return (
+          <div key={b.id} className="backlog-row" style={{ opacity: f.ok ? 1 : 0.75 }}>
+            <div className="dots">{WEIGHTS[b.weight].dots}</div>
+            <div className="grow">
+              <div className="strong small">{b.title}</div>
+              <div className={'tiny ' + (f.best ? 'accent' : 'muted2')}>{WEIGHTS[b.weight].label}{f.tag ? ' · ' + f.tag : ''}</div>
+            </div>
+            <button className={'chip-btn ' + (f.best ? 'accent' : 'ghost')} onClick={() => onStart({ title: b.title, weight: b.weight, backlogId: b.id })}>Начать</button>
+          </div>
+        );
+      })}
+      {!adding && <button className="link-btn mt8" onClick={() => setAdding(true)}>+ Добавить дело в список</button>}
+      {adding && (
+        <div className="col gap8 mt8">
+          <input className="input" autoFocus value={newTitle} maxLength={140} onChange={(e) => setNewTitle(e.target.value)} placeholder="Что висит?" aria-label="Новое дело" />
+          <div className="grid3">
+            {Object.entries(WEIGHTS).map(([k, w]) => <button key={k} className={'opt' + (newWeight === k ? ' on' : '')} onClick={() => setNewWeight(k)}>{w.label}</button>)}
+          </div>
+          <div className="grid12">
+            <button className="btn btn-ghost" onClick={() => setAdding(false)}>Отмена</button>
+            <button className="btn btn-accent" onClick={add}>Добавить</button>
+          </div>
+        </div>
       )}
     </section>
   );
@@ -111,13 +136,24 @@ function Pulse({ pulse, onStart }) {
   );
 }
 
-export default function Home({ me, followingIds, checkin, setCheckin, showDur, reloadKey, onStart, onFinish, onOpenProfile, onChanged }) {
+export default function Home({ me, followingIds, checkin, setCheckin, checkinLoaded, showDur, reloadKey, onStart, onFinish, onOpenProfile, onChanged }) {
   const [tab, setTab] = useState('foryou');
   const [tasks, setTasks] = useState(null);
   const [pulse, setPulse] = useState(null);
   const [error, setError] = useState('');
   const [openedAt] = useState(Date.now());
   const [now, setNow] = useState(Date.now());
+  const [asking, setAsking] = useState(false);
+
+  // Через 3 секунды после захода спрашиваем про сон и силы — если сегодня ещё не отвечал и не нажал «Позже».
+  useEffect(() => {
+    if (!checkinLoaded || checkin || localStorage.getItem(LATER_KEY) === today()) return;
+    const t = setTimeout(() => setAsking(true), 3000);
+    return () => clearTimeout(t);
+  }, [checkinLoaded, checkin]);
+  const saveCheckin = (c) => { setCheckin(c); setAsking(false); api.saveCheckin(c.sleep, c.energy).catch(() => {}); };
+  const later = () => { localStorage.setItem(LATER_KEY, today()); setAsking(false); };
+  const resetCheckin = () => { setCheckin(null); api.clearCheckin().catch(() => {}); setAsking(true); };
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(t); }, []);
   useEffect(() => {
@@ -141,7 +177,8 @@ export default function Home({ me, followingIds, checkin, setCheckin, showDur, r
       </div>
       <div className="scroll">
         <div className="pad-x mt14">
-          <TempoCard checkin={checkin} setCheckin={setCheckin} onStart={onStart} />
+          <Hero />
+          <TempoCard checkin={checkin} onAsk={() => setAsking(true)} onReset={resetCheckin} onStart={onStart} />
           <Pulse pulse={pulse} onStart={onStart} />
           {longScroll && (
             <div className="nudge mt10">
@@ -161,6 +198,7 @@ export default function Home({ me, followingIds, checkin, setCheckin, showDur, r
           ))}
         </div>
       </div>
+      {asking && <CheckinSheet onSave={saveCheckin} onLater={later} />}
     </>
   );
 }

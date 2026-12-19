@@ -21,6 +21,7 @@ export default function App() {
   const [recorder, setRecorder] = useState(null);
   const [followingIds, setFollowingIds] = useState([]);
   const [checkin, setCheckin] = useState(null);
+  const [checkinLoaded, setCheckinLoaded] = useState(false);
   const [themeKey, setThemeKey] = useState(store.get('pd-theme-v2', 'glass'));
   const [showDur, setShowDurState] = useState(store.get('pd-show-dur', false));
   const [reloadKey, setReloadKey] = useState(0);
@@ -38,7 +39,7 @@ export default function App() {
     if (!user) { setMe(user === null ? null : undefined); return; }
     api.myProfile().then((p) => setMe(p || null)).catch(() => setMe(null));
     api.followingIds().then(setFollowingIds).catch(() => {});
-    api.checkin().then((c) => setCheckin(c ? { sleep: c.sleep, energy: c.energy } : null)).catch(() => {});
+    api.checkin().then((c) => setCheckin(c ? { sleep: c.sleep, energy: c.energy } : null)).catch(() => {}).finally(() => setCheckinLoaded(true));
   }, [user]);
 
   // Ссылка вида /?u=handle открывает профиль.
@@ -94,7 +95,7 @@ export default function App() {
             </header>
           )}
           {screen.name === 'home' && (
-            <Home me={me} followingIds={followingIds} checkin={checkin} setCheckin={setCheckin} showDur={showDur} reloadKey={reloadKey}
+            <Home me={me} followingIds={followingIds} checkin={checkin} setCheckin={setCheckin} checkinLoaded={checkinLoaded} showDur={showDur} reloadKey={reloadKey}
               onStart={startTask} onFinish={finishTask} onOpenProfile={(id) => go({ name: 'profile', id })} onChanged={() => setReloadKey((k) => k + 1)} />
           )}
           {screen.name === 'search' && <Search me={me} followingIds={followingIds} onToggleFollow={toggleFollow} onOpenProfile={(id) => go({ name: 'profile', id })} />}
