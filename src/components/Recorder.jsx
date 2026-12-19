@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
-import { openCamera, pickFormat, record, snapshot, startCompositor, MIN_SEC, MAX_SEC, HONESTY_QUOTES } from '../lib/camera.js';
+import { openCamera, pickFormat, record, snapshot, startCompositor, applyZoom, MIN_SEC, MAX_SEC, HONESTY_QUOTES } from '../lib/camera.js';
 import { WEIGHTS, FEELS, FEEL_HINT, weightHint } from '../lib/tempo.js';
 import { IClose, IFlip, TempoFace } from './Icons.jsx';
 
 // mode: 'start' — новая задача; 'proof' — пруф для задачи task.
 const MEDIA_KEY = 'pd-media';
 const QUOTE_KEY = 'pd-quote';
+const BW_KEY = 'pd-bw';
 export default function Recorder({ mode, task, preset, recWeight, onDone, onClose }) {
   const proof = mode === 'proof';
   const videoRef = useRef(null);
@@ -14,6 +15,21 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
   const streamRef = useRef(null);
   const recRef = useRef(null);
   const [facing, setFacing] = useState('environment');
+  const [zoom, setZoom] = useState(1);
+  const [bw, setBw] = useState(() => localStorage.getItem(BW_KEY) === '1');
+  const look = useRef({ zoom: 1, bw });
+  const pinch = useRef(null);
+  const chooseZoom = (z) => { setZoom(z); applyZoom(streamRef.current, look.current, z); };
+  const toggleBw = () => { const v = !bw; setBw(v); look.current.bw = v; v ? localStorage.setItem(BW_KEY, '1') : localStorage.removeItem(BW_KEY); };
+  // Щипок двумя пальцами по видоискателю — плавный зум от 1× до 3×.
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const onTouchStart = (e) => { if (e.touches.length === 2) pinch.current = { d: dist(e.touches), z: zoom }; };
+  const onTouchMove = (e) => {
+    if (e.touches.length !== 2 || !pinch.current) return;
+    const z = Math.round(Math.min(3, Math.max(1, pinch.current.z * dist(e.touches) / pinch.current.d)) * 10) / 10;
+    if (z !== zoom) chooseZoom(z);
+  };
+  const onTouchEnd = () => { pinch.current = null; };
   const [camError, setCamError] = useState('');
   const [camReady, setCamReady] = useState(false);
   const [phase, setPhase] = useState('idle'); // idle | recording | review | saving
@@ -48,7 +64,8 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
         // ждём первый настоящий кадр, иначе снимок получится пустым
         for (let i = 0; i < 100 && !v.videoWidth && !cancelled; i++) await new Promise((r) => setTimeout(r, 30));
         if (cancelled) return;
-        stopDraw = startCompositor(v, canvasRef.current);
+        stopDraw = startCompositor(v, canvasRef.current, look.current);
+        look.current.zoom = 1; setZoom(1);
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         if (cancelled) return;
         setCamReady(true);
@@ -115,7 +132,7 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
         )}
       </div>
       <div className="scroll pad col gap14">
-        <div className="viewfinder">
+        <div className="viewfinder" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
           <video ref={videoRef} muted playsInline className="hidden-video" />
           <canvas ref={canvasRef} className="vf-media" style={{ display: clip ? 'none' : 'block' }} />
           {clip && (clip.type.startsWith('image/')
@@ -127,9 +144,26 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
               <div className="vf-quote-body">{qBody}</div>
             </div>
           )}
+          {zoom > 1 && (phase === 'idle' || phase === 'recording') && <div className="vf-zoom-badge">{zoom.toFixed(1)}×</div>}
           {phase === 'recording' && <div className="rec-badge"><span className="dot" />REC {sec}с / {MAX_SEC}с</div>}
           {camError && <div className="vf-error">{camError}</div>}
         </div>
+        {(phase === 'idle' || phase === 'recording') && camReady && !camError && (
+          <div className="cam-tools">
+            {phase === 'idle' && (
+              <div className="seg cam-filter" role="tablist" aria-label="Цвет">
+                <button role="tab" aria-selected={!bw} className={'seg-btn' + (!bw ? ' on' : '')} onClick={() => bw && toggleBw()}>Цвет</button>
+                <button role="tab" aria-selected={bw} className={'seg-btn' + (bw ? ' on' : '')} onClick={() => !bw && toggleBw()}>Ч/Б</button>
+              </div>
+            )}
+            <label className="zoom-row">
+              <span className="tiny muted">1×</span>
+              <input type="range" className="zoom-slider" min="1" max="3" step="0.1" value={zoom}
+                onChange={(e) => chooseZoom(Number(e.target.value))} aria-label="Зум" />
+              <span className="tiny muted">3×</span>
+            </label>
+          </div>
+        )}
         <div className="note-card">{rule}</div>
 
         {phase === 'idle' && !camError && (

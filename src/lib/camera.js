@@ -19,14 +19,15 @@ export function pickFormat() {
 export async function openCamera(facing = 'environment') {
   if (!navigator.mediaDevices?.getUserMedia) throw new Error('nocamera');
   return navigator.mediaDevices.getUserMedia({
-    video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+    video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
     audio: false,
   });
 }
 
 // Рисуем кадр камеры на canvas и впечатываем время и дату устройства.
 // Запись идёт уже с canvas, поэтому отметка времени — часть самого видео.
-export function startCompositor(video, canvas) {
+// look = { zoom, bw } — читается каждый кадр: цифровой зум (обрезка по центру) и чёрно-белый режим.
+export function startCompositor(video, canvas, look = { zoom: 1, bw: false }) {
   const ctx = canvas.getContext('2d');
   let raf = 0;
   const draw = () => {
@@ -35,7 +36,16 @@ export function startCompositor(video, canvas) {
       const scale = Math.min(1, 720 / Math.max(vw, vh));
       const w = Math.round(vw * scale), h = Math.round(vh * scale);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-      ctx.drawImage(video, 0, 0, w, h);
+      const z = Math.max(1, look.zoom || 1);
+      const sw = vw / z, sh = vh / z;
+      ctx.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, w, h);
+      if (look.bw) {
+        // «saturation» с серым цветом убирает цвет и оставляет яркость — работает и в Safari
+        ctx.globalCompositeOperation = 'saturation';
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalCompositeOperation = 'source-over';
+      }
       const now = new Date();
       const fs = Math.max(14, Math.round(w / 32));
       const text = 'ProofDay · ' + longDate(now) + ' · ' + hms(now);
@@ -52,6 +62,19 @@ export function startCompositor(video, canvas) {
   };
   draw();
   return () => cancelAnimationFrame(raf);
+}
+
+// Зум: где камера умеет сама (многие Android) — настоящий оптический/аппаратный, иначе цифровой.
+export function applyZoom(stream, look, z) {
+  const track = stream?.getVideoTracks?.()[0];
+  const caps = track?.getCapabilities?.().zoom;
+  if (caps && caps.max > caps.min) {
+    const target = Math.min(caps.max, caps.min * z);
+    look.zoom = z * caps.min / target; // если камера не дотянула — добираем цифровым
+    track.applyConstraints({ advanced: [{ zoom: target }] }).catch(() => { look.zoom = z; });
+  } else {
+    look.zoom = z;
+  }
 }
 
 export function record(canvas, fallbackStream, format, onTick) {

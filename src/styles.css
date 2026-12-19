@@ -298,3 +298,15 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 .react-pill { height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: var(--text); background: transparent; border: 1px solid var(--glassBorder); }
 .react-pill.on { background: var(--primary); color: var(--onPrimary); border-color: transparent; }
 .react-who { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; background: none; border: none; border-bottom: 1px solid var(--glassBorder); color: var(--text); text-align: left; }
+/* Зум и Ч/Б */
+.viewfinder { touch-action: pan-y; }
+.vf-zoom-badge { position: absolute; right: 10px; bottom: 10px; padding: 4px 10px; border-radius: 999px; background: rgba(0,0,0,0.5); color: #F2F3F5; font-size: 12px; font-weight: 500; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); pointer-events: none; }
+.cam-tools { display: flex; align-items: center; gap: 12px; margin-top: -4px; }
+.cam-filter { flex-shrink: 0; }
+.cam-filter .seg-btn { padding: 0 14px; }
+.zoom-row { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.zoom-slider { flex: 1; min-width: 0; height: 32px; accent-color: var(--primary); -webkit-appearance: none; appearance: none; background: transparent; }
+.zoom-slider::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: var(--glassBorder); }
+.zoom-slider::-moz-range-track { height: 4px; border-radius: 4px; background: var(--glassBorder); }
+.zoom-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -10px; border-radius: 50%; background: #F5F5F7; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+.zoom-slider::-moz-range-thumb { width: 24px; height: 24px; border: none; border-radius: 50%; background: #F5F5F7; }

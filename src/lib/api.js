@@ -6,7 +6,10 @@ const SB_URL = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const DEMO = !SB_URL || !KEY;
 
-const TASK_SELECT = '*, profile:profiles!tasks_user_id_fkey(*), likes(user_id, kind, profile:profiles(id, handle, name, avatar_color))';
+let TASK_SELECT = '*, profile:profiles!tasks_user_id_fkey(*), likes(user_id, kind, profile:profiles(id, handle, name, avatar_color))';
+const OLD_SELECT = '*, profile:profiles!tasks_user_id_fkey(*), likes(user_id, profile:profiles(id, handle, name, avatar_color))';
+// Пока в базе нет колонки kind (не выполнен SQL), не ломаем ленту, а грузим без неё.
+const noKind = (e) => /kind/.test(e?.message || '');
 
 // ─────────────────────────── Supabase ───────────────────────────
 
@@ -14,6 +17,13 @@ function supabaseApi() {
   const sb = createClient(SB_URL, KEY);
   const uid = async () => (await sb.auth.getUser()).data.user?.id;
   const check = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+  const withSelect = async (build) => {
+    try { return check(await build(TASK_SELECT)); } catch (e) {
+      if (!noKind(e) || TASK_SELECT === OLD_SELECT) throw e;
+      TASK_SELECT = OLD_SELECT;
+      return check(await build(TASK_SELECT));
+    }
+  };
   const urlCache = new Map();
 
   return {
@@ -39,13 +49,15 @@ function supabaseApi() {
     },
 
     async feed({ following, followingIds }) {
-      let r = sb.from('tasks').select(TASK_SELECT).order('started_at', { ascending: false }).limit(60);
-      if (following) r = r.in('user_id', followingIds.length ? followingIds : ['00000000-0000-0000-0000-000000000000']);
-      return check(await r);
+      return withSelect((sel) => {
+        let r = sb.from('tasks').select(sel).order('started_at', { ascending: false }).limit(60);
+        if (following) r = r.in('user_id', followingIds.length ? followingIds : ['00000000-0000-0000-0000-000000000000']);
+        return r;
+      });
     },
     async userTasks(userId) {
       const since = new Date(Date.now() - 100 * 86400000).toISOString();
-      return check(await sb.from('tasks').select(TASK_SELECT).eq('user_id', userId).gte('started_at', since).order('started_at', { ascending: false }).limit(500));
+      return withSelect((sel) => sb.from('tasks').select(sel).eq('user_id', userId).gte('started_at', since).order('started_at', { ascending: false }).limit(500));
     },
     async pulse() {
       const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -109,7 +121,9 @@ function supabaseApi() {
 
     async activity() {
       const id = await uid();
-      const likes = check(await sb.from('likes').select('created_at, kind, task:tasks!inner(title, user_id), profile:profiles(handle, name, avatar_color)').eq('task.user_id', id).neq('user_id', id).order('created_at', { ascending: false }).limit(30));
+      const likesQ = (cols) => sb.from('likes').select(cols + ', task:tasks!inner(title, user_id), profile:profiles(handle, name, avatar_color)').eq('task.user_id', id).neq('user_id', id).order('created_at', { ascending: false }).limit(30);
+      let likes;
+      try { likes = check(await likesQ('created_at, kind')); } catch (e) { if (!noKind(e)) throw e; likes = check(await likesQ('created_at')); }
       const follows = check(await sb.from('follows').select('created_at, profile:profiles!follows_follower_id_fkey(handle, name, avatar_color)').eq('followee_id', id).order('created_at', { ascending: false }).limit(30));
       return [
         ...likes.map((l) => ({ at: l.created_at, who: l.profile, text: `«${reactionLabel(l.kind)}» — на «${l.task.title}»` })),
