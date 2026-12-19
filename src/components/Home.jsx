@@ -34,10 +34,9 @@ export function TempoCard({ checkin, setCheckin, onStart }) {
 
   return (
     <section className="card">
-      <div className="row gap12" style={{ alignItems: 'flex-start' }}>
-        <TempoFace mood={advice.mood} />
+      <div className="row gap14" style={{ alignItems: 'flex-start' }}>
+        <div style={{ padding: 6, flexShrink: 0 }}><TempoFace mood={advice.mood} size={42} /></div>
         <div className="grow">
-          <div className="accent tiny strong">Темп · твой помощник</div>
           <div className="body">{advice.text}</div>
         </div>
       </div>
