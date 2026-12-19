@@ -170,10 +170,10 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
   const [now, setNow] = useState(Date.now());
   const [asking, setAsking] = useState(false);
 
-  // Через 3 секунды после захода спрашиваем про сон и силы — если сегодня ещё не отвечал и не нажал «Позже».
+  // Через 20 секунд после захода спрашиваем про сон и силы — если сегодня ещё не отвечал и не нажал «Позже».
   useEffect(() => {
     if (!checkinLoaded || checkin || localStorage.getItem(LATER_KEY) === today()) return;
-    const t = setTimeout(() => setAsking(true), 3000);
+    const t = setTimeout(() => setAsking(true), 20000);
     return () => clearTimeout(t);
   }, [checkinLoaded, checkin]);
   const saveCheckin = (c) => { setCheckin(c); api.saveCheckin(c.sleep, c.energy).catch(() => {}); };
