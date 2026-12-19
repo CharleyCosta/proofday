@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
-import { ago, hm, shortDate, duration } from '../lib/time.js';
+import { ago, hm, shortDate, duration, finishOpensAt } from '../lib/time.js';
 import { FEELS } from '../lib/tempo.js';
 import { isPhoto } from '../lib/camera.js';
 import { Avatar, ICheck, IHeart, IPlay, IPhoto, IClose } from './Icons.jsx';
@@ -30,6 +30,14 @@ export default function Post({ task, me, showDur, onOpenProfile, onLike, onStart
   const liked = task.likes?.some((l) => l.user_id === me);
   const likes = task.likes?.length || 0;
   const started = new Date(task.started_at);
+  const opensAt = finishOpensAt(task);
+  const [canFinish, setCanFinish] = useState(() => Date.now() >= opensAt.getTime());
+  // Без тикающего таймера: кнопка просто тихо станет активной, когда пройдут 2 минуты.
+  useEffect(() => {
+    if (done || !mine || canFinish) return;
+    const t = setTimeout(() => setCanFinish(true), opensAt.getTime() - Date.now() + 500);
+    return () => clearTimeout(t);
+  }, [done, mine, canFinish, opensAt.getTime()]);
 
   return (
     <article className="post">
@@ -58,7 +66,9 @@ export default function Post({ task, me, showDur, onOpenProfile, onLike, onStart
           <div className="row gap2 actions">
             <button className={'act' + (liked ? ' liked' : '')} onClick={() => onLike(task, !liked)} aria-label="Поддержать"><IHeart size={18} filled={liked} />{likes}</button>
             {!done && !mine && <button className="chip-btn accent-outline" onClick={onStartOwn}>Я тоже начну</button>}
-            {!done && mine && <button className="chip-btn accent" onClick={() => onFinish(task)}>Готово? Снять пруф</button>}
+            {!done && mine && (canFinish
+              ? <button className="chip-btn accent" onClick={() => onFinish(task)}>Готово? Снять пруф</button>
+              : <button className="chip-btn ghost" disabled title="Закрыть задачу можно через 2 минуты после начала">Пруф — с {hm(opensAt)}</button>)}
             {mine && onDelete && <button className="act muted2 tiny" style={{ marginLeft: done ? 'auto' : 8 }} onClick={() => onDelete(task)}>Удалить</button>}
           </div>
         </div>

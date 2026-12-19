@@ -82,6 +82,10 @@ begin
     if new.proof_video_path is null then
       raise exception 'Без видео-пруфа галочку поставить нельзя';
     end if;
+    -- 2 минуты минимум (10 секунд запаса на расхождение часов телефона и сервера)
+    if now() - old.started_at < interval '110 seconds' then
+      raise exception 'Закрыть задачу можно через 2 минуты после начала';
+    end if;
     new.done_at := now();
   end if;
   new.started_at := old.started_at;

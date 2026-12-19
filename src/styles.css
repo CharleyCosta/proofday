@@ -288,3 +288,4 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 .check-row { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
 .check-row input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary); cursor: pointer; }
 .sheet-scroll { max-height: 88vh; overflow-y: auto; }
+.chip-btn:disabled { opacity: 0.6; cursor: default; }
