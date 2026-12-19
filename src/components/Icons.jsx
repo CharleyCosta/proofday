@@ -13,12 +13,12 @@ export const IClose = (p) => <S sw={2.4} {...p}><path d="M6 6l12 12M18 6L6 18" /
 export const IBack = (p) => <S sw={2.4} {...p}><path d="M15 5l-7 7 7 7" /></S>;
 export const IFlip = (p) => <S {...p}><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2" /><path d="M20 4v4h-4M4 20v-4h4" /></S>;
 
-// Темп — живой градиентный шар. Настроение меняет цвета и скорость движения.
+// Темп — шар из «жидкого металла». Настроение меняет скорость движения.
 export function TempoFace({ mood = 'calm', size = 56 }) {
   return (
-    <span className={'orb orb-' + mood} style={{ width: size, height: size, '--blur': Math.max(2, Math.round(size * 0.12)) + 'px' }} role="img" aria-label="Темп, твой помощник">
+    <span className={'orb orb-' + mood} style={{ width: size, height: size, '--s': size + 'px', '--blur': Math.max(2, Math.round(size * 0.1)) + 'px' }} role="img" aria-label="Темп, твой помощник">
       <span className="orb-glow" />
-      <span className="orb-core" />
+      <span className="orb-core"><i /><i /><i /></span>
       <span className="orb-shine" />
     </span>
   );
