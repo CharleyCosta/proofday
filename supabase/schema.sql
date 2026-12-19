@@ -114,6 +114,12 @@ alter table public.likes enable row level security;
 alter table public.checkins enable row level security;
 alter table public.backlog enable row level security;
 
+-- Доступ к таблицам через API для вошедших пользователей.
+-- Какие именно строки видны и меняются, решают правила RLS ниже.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.tasks, public.follows, public.likes, public.checkins, public.backlog to authenticated;
+grant execute on function public.are_friends(uuid, uuid) to authenticated;
+
 drop policy if exists "profiles read" on public.profiles;
 create policy "profiles read" on public.profiles for select to authenticated using (true);
 drop policy if exists "profiles insert own" on public.profiles;
