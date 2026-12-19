@@ -1,11 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 import { dayKey, finishOpensAt } from './time.js';
+import { reactionLabel } from './reactions.js';
 
 const SB_URL = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const DEMO = !SB_URL || !KEY;
 
-const TASK_SELECT = '*, profile:profiles!tasks_user_id_fkey(*), likes(user_id)';
+const TASK_SELECT = '*, profile:profiles!tasks_user_id_fkey(*), likes(user_id, kind, profile:profiles(id, handle, name, avatar_color))';
 
 // ─────────────────────────── Supabase ───────────────────────────
 
@@ -81,10 +82,11 @@ function supabaseApi() {
       return data.signedUrl;
     },
 
-    async like(taskId, on) {
+    // kind = ключ реакции или null, чтобы снять свою реакцию
+    async react(taskId, kind) {
       const id = await uid();
-      if (on) check(await sb.from('likes').upsert({ task_id: taskId, user_id: id }));
-      else check(await sb.from('likes').delete().eq('task_id', taskId).eq('user_id', id));
+      check(await sb.from('likes').delete().eq('task_id', taskId).eq('user_id', id));
+      if (kind) check(await sb.from('likes').insert({ task_id: taskId, user_id: id, kind }));
     },
     async followingIds() { const id = await uid(); return check(await sb.from('follows').select('followee_id').eq('follower_id', id)).map((r) => r.followee_id); },
     async follow(otherId, on) {
@@ -107,10 +109,10 @@ function supabaseApi() {
 
     async activity() {
       const id = await uid();
-      const likes = check(await sb.from('likes').select('created_at, task:tasks!inner(title, user_id), profile:profiles(handle, name, avatar_color)').eq('task.user_id', id).neq('user_id', id).order('created_at', { ascending: false }).limit(30));
+      const likes = check(await sb.from('likes').select('created_at, kind, task:tasks!inner(title, user_id), profile:profiles(handle, name, avatar_color)').eq('task.user_id', id).neq('user_id', id).order('created_at', { ascending: false }).limit(30));
       const follows = check(await sb.from('follows').select('created_at, profile:profiles!follows_follower_id_fkey(handle, name, avatar_color)').eq('followee_id', id).order('created_at', { ascending: false }).limit(30));
       return [
-        ...likes.map((l) => ({ at: l.created_at, who: l.profile, text: `поддержал(а) «${l.task.title}»` })),
+        ...likes.map((l) => ({ at: l.created_at, who: l.profile, text: `«${reactionLabel(l.kind)}» — на «${l.task.title}»` })),
         ...follows.map((f) => ({ at: f.created_at, who: f.profile, text: 'подписался(-ась) на тебя' })),
       ].sort((a, b) => b.at.localeCompare(a.at));
     },
@@ -148,7 +150,7 @@ function demoApi() {
       { id: 't4', user_id: 'u-dan', title: 'Разобрать стол', weight: 'light', visibility: 'public', started_at: ago(26 * 60), done_at: ago(25 * 60), feel: 'ok' },
     ],
     follows: [{ follower_id: 'u-dan', followee_id: ME }],
-    likes: [{ task_id: 't2', user_id: 'u-marina' }],
+    likes: [{ task_id: 't2', user_id: 'u-marina', kind: 'respect' }, { task_id: 't2', user_id: 'u-kira', kind: 'hard' }],
     checkins: {},
     backlog: [
       { id: 'b1', title: 'Ответить на 3 письма', weight: 'light' },
@@ -162,7 +164,7 @@ function demoApi() {
   const listeners = new Set();
   const prof = (id) => db.profiles.find((p) => p.id === id) || null;
   const visible = (t) => t.user_id === ME || t.visibility === 'public' || (db.follows.some((f) => f.follower_id === ME && f.followee_id === t.user_id) && db.follows.some((f) => f.follower_id === t.user_id && f.followee_id === ME));
-  const full = (t) => ({ ...t, profile: prof(t.user_id), likes: db.likes.filter((l) => l.task_id === t.id).map((l) => ({ user_id: l.user_id })) });
+  const full = (t) => ({ ...t, profile: prof(t.user_id), likes: db.likes.filter((l) => l.task_id === t.id).map((l) => ({ user_id: l.user_id, kind: l.kind || 'support', profile: prof(l.user_id) })) });
   const urls = new Map();
   const wait = () => new Promise((r) => setTimeout(r, 120));
 
@@ -224,7 +226,7 @@ function demoApi() {
       const u = URL.createObjectURL(blob); urls.set(path, u); return u;
     },
 
-    async like(taskId, on) { db.likes = db.likes.filter((l) => !(l.task_id === taskId && l.user_id === ME)); if (on) db.likes.push({ task_id: taskId, user_id: ME }); save(); },
+    async react(taskId, kind) { db.likes = db.likes.filter((l) => !(l.task_id === taskId && l.user_id === ME)); if (kind) db.likes.push({ task_id: taskId, user_id: ME, kind }); save(); },
     async followingIds() { return db.follows.filter((f) => f.follower_id === ME).map((f) => f.followee_id); },
     async follow(otherId, on) { db.follows = db.follows.filter((f) => !(f.follower_id === ME && f.followee_id === otherId)); if (on) db.follows.push({ follower_id: ME, followee_id: otherId }); save(); },
     async followCounts(userId) { return { followers: db.follows.filter((f) => f.followee_id === userId).length, following: db.follows.filter((f) => f.follower_id === userId).length }; },
@@ -238,7 +240,7 @@ function demoApi() {
 
     async activity() {
       return [
-        ...db.likes.filter((l) => l.user_id !== ME && db.tasks.find((t) => t.id === l.task_id)?.user_id === ME).map((l) => ({ at: new Date().toISOString(), who: prof(l.user_id), text: `поддержал(а) «${db.tasks.find((t) => t.id === l.task_id).title}»` })),
+        ...db.likes.filter((l) => l.user_id !== ME && db.tasks.find((t) => t.id === l.task_id)?.user_id === ME).map((l) => ({ at: new Date().toISOString(), who: prof(l.user_id), text: `«${reactionLabel(l.kind)}» — на «${db.tasks.find((t) => t.id === l.task_id).title}»` })),
         ...db.follows.filter((f) => f.followee_id === ME).map((f) => ({ at: new Date().toISOString(), who: prof(f.follower_id), text: 'подписался(-ась) на тебя' })),
       ];
     },

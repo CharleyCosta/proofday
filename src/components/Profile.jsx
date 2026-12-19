@@ -54,9 +54,9 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
   const live = (tasks || []).find((t) => !t.done_at && !isStale(t));
   const list = (tasks || []).filter((t) => (tab === 'all' || t.done_at) && (isMe || !isStale(t)));
 
-  const like = async (task, on) => {
-    setTasks((ts) => ts.map((t) => t.id === task.id ? { ...t, likes: on ? [...t.likes, { user_id: me.id }] : t.likes.filter((l) => l.user_id !== me.id) } : t));
-    api.like(task.id, on).catch(() => {});
+  const react = (task, kind) => {
+    setTasks((ts) => ts.map((t) => t.id === task.id ? { ...t, likes: [...t.likes.filter((l) => l.user_id !== me.id), ...(kind ? [{ user_id: me.id, kind, profile: me }] : [])] } : t));
+    api.react(task.id, kind).catch(() => {});
   };
   const remove = async (task) => {
     if (!window.confirm('Удалить задачу «' + task.title + '» вместе с видео?')) return;
@@ -134,7 +134,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
       {!tasks && <div className="muted pad center">Загружаю…</div>}
       {tasks && list.length === 0 && <div className="muted pad center">{isMe ? 'Здесь появятся твои задачи. Начни первую!' : 'Пока нет задач.'}</div>}
       {list.map((t) => (
-        <Post key={t.id} task={t} me={me.id} showDur={showDur} onOpenProfile={onOpenProfile} onLike={like} onStartOwn={() => onStart()} onFinish={onFinish} onDelete={isMe ? remove : null} />
+        <Post key={t.id} task={t} me={me.id} showDur={showDur} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={() => onStart()} onFinish={onFinish} onDelete={isMe ? remove : null} />
       ))}
 
       {isMe && (

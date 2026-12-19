@@ -289,3 +289,12 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 .check-row input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary); cursor: pointer; }
 .sheet-scroll { max-height: 88vh; overflow-y: auto; }
 .chip-btn:disabled { opacity: 0.6; cursor: default; }
+/* Реакции словами */
+.reacts { margin-top: 10px; }
+.react-sum { background: none; border: none; padding: 0; color: var(--muted); font-size: 13px; text-align: left; }
+.react-btn { height: 32px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--text); background: var(--glass); border: 1px solid var(--glassBorder); }
+.react-btn.on { background: var(--primary); color: var(--onPrimary); border-color: transparent; }
+.react-panel { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding: 8px; border-radius: 20px; background: var(--glass); border: 1px solid var(--glassBorder); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); animation: fade-in 0.2s ease; }
+.react-pill { height: 32px; padding: 0 12px; border-radius: 999px; font-size: 13px; color: var(--text); background: transparent; border: 1px solid var(--glassBorder); }
+.react-pill.on { background: var(--primary); color: var(--onPrimary); border-color: transparent; }
+.react-who { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; background: none; border: none; border-bottom: 1px solid var(--glassBorder); color: var(--text); text-align: left; }

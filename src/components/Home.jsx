@@ -194,9 +194,9 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
     api.pulse().then(setPulse).catch(() => {});
   }, [tab, followingIds, reloadKey]);
 
-  const like = async (task, on) => {
-    setTasks((ts) => ts.map((t) => t.id === task.id ? { ...t, likes: on ? [...t.likes, { user_id: me.id }] : t.likes.filter((l) => l.user_id !== me.id) } : t));
-    api.like(task.id, on).catch(() => onChanged());
+  const react = (task, kind) => {
+    setTasks((ts) => ts.map((t) => t.id === task.id ? { ...t, likes: [...t.likes.filter((l) => l.user_id !== me.id), ...(kind ? [{ user_id: me.id, kind, profile: me }] : [])] } : t));
+    api.react(task.id, kind).catch(() => onChanged());
   };
   const visible = (tasks || []).filter((t) => !isStale(t));
   const longScroll = now - openedAt > 3 * 60 * 1000;
@@ -225,7 +225,7 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
             <div className="muted pad center">{tab === 'following' ? 'Подпишись на кого-нибудь в поиске — их задачи появятся здесь.' : 'Пока пусто. Начни первую задачу!'}</div>
           )}
           {visible.map((t) => (
-            <Post key={t.id} task={t} me={me.id} showDur={showDur} onOpenProfile={onOpenProfile} onLike={like} onStartOwn={() => onStart()} onFinish={onFinish} />
+            <Post key={t.id} task={t} me={me.id} showDur={showDur} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={() => onStart()} onFinish={onFinish} />
           ))}
         </div>
       </div>
