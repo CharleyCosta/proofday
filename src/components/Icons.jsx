@@ -18,8 +18,10 @@ export function TempoFace({ mood = 'calm', size = 56 }) {
   return (
     <span className={'orb orb-' + mood} style={{ width: size, height: size, '--s': size + 'px', '--blur': Math.max(2, Math.round(size * 0.1)) + 'px' }} role="img" aria-label="Темп, твой помощник">
       <span className="orb-glow" />
-      <span className="orb-core"><i /><i /><i /></span>
-      <span className="orb-shine" />
+      <span className="orb-body">
+        <span className="orb-core"><i /><i /><i /></span>
+        <span className="orb-rim" />
+      </span>
     </span>
   );
 }

@@ -163,29 +163,27 @@ button:disabled { cursor: default; opacity: 0.6; }
 .seg-btn { border: 0; border-radius: 10px; padding: 9px 0; font: inherit; font-size: 14px; font-weight: 700; background: transparent; color: var(--muted); cursor: pointer; }
 .seg-btn.on { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--border2); }
 
-/* Темп: шар из «жидкого металла» — чёрный, графит, серебро */
+/* Темп: шар из «жидкого металла» — чёрный, графит, серебро.
+   Форма всегда гладкая (круг/эллипс), блики вращаются по кругу — цикл без начала и конца. */
 .orb { --speed: 1; position: relative; display: inline-block; flex-shrink: 0; isolation: isolate; }
 .orb-sleepy { --speed: 1.6; }
 .orb-happy { --speed: 0.7; }
-.orb-glow { position: absolute; inset: -16%; border-radius: 50%; background: radial-gradient(circle, rgba(210,214,222,0.28), transparent 65%); filter: blur(var(--blur)); z-index: -1; animation: orb-breathe calc(5s * var(--speed)) ease-in-out infinite; }
-.orb-core { position: absolute; inset: 0; overflow: hidden; transform: translateZ(0);
-  background: radial-gradient(circle at 50% 65%, #34373E 0%, #15171B 55%, #060708 100%);
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14), inset 0 calc(var(--s) * -0.06) calc(var(--s) * 0.14) rgba(220,224,232,0.35);
-  border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%;
-  animation: orb-morph calc(6s * var(--speed)) ease-in-out infinite; }
-.orb-core i { position: absolute; border-radius: 50%; mix-blend-mode: screen; filter: blur(var(--blur)); }
-.orb-core i:nth-child(1) { width: 75%; height: 60%; left: -10%; top: 5%; background: radial-gradient(circle, rgba(236,239,245,0.95), rgba(150,156,168,0.45) 45%, transparent 70%); animation: orb-drift1 calc(5.5s * var(--speed)) ease-in-out infinite alternate; }
-.orb-core i:nth-child(2) { width: 65%; height: 70%; right: -15%; bottom: -10%; background: radial-gradient(circle, rgba(185,190,200,0.85), rgba(90,95,105,0.4) 50%, transparent 72%); animation: orb-drift2 calc(7s * var(--speed)) ease-in-out infinite alternate; }
-.orb-core i:nth-child(3) { width: 38%; height: 30%; left: 30%; top: 40%; background: radial-gradient(circle, rgba(255,255,255,0.9), transparent 70%); animation: orb-drift3 calc(4.5s * var(--speed)) ease-in-out infinite alternate; }
-.orb-shine { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse 40% 26% at 34% 24%, rgba(255,255,255,0.7), rgba(255,255,255,0) 100%); pointer-events: none; mix-blend-mode: screen; animation: orb-breathe calc(5s * var(--speed)) ease-in-out infinite; }
-@keyframes orb-morph {
-  0%, 100% { border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%; transform: translateZ(0) rotate(0deg) scale(1); }
-  25% { border-radius: 60% 40% 44% 56% / 42% 58% 46% 54%; transform: translateZ(0) rotate(8deg) scale(1.03, 0.97); }
-  50% { border-radius: 40% 60% 58% 42% / 56% 40% 60% 44%; transform: translateZ(0) rotate(-4deg) scale(0.97, 1.03); }
-  75% { border-radius: 54% 46% 38% 62% / 46% 60% 40% 54%; transform: translateZ(0) rotate(5deg) scale(1.02, 0.98); }
+.orb-body { position: absolute; inset: 0; animation: orb-wobble calc(6s * var(--speed)) ease-in-out infinite; }
+.orb-glow { position: absolute; inset: -16%; border-radius: 50%; background: radial-gradient(circle, rgba(210,214,222,0.26), transparent 65%); filter: blur(var(--blur)); z-index: -1; animation: orb-breathe calc(6s * var(--speed)) ease-in-out infinite; }
+.orb-core { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; clip-path: circle(50% at 50% 50%); -webkit-mask-image: -webkit-radial-gradient(white, black);
+  background: radial-gradient(circle at 50% 62%, #34373E 0%, #15171B 55%, #060708 100%); }
+.orb-core i { position: absolute; inset: -12%; filter: blur(var(--blur)); mix-blend-mode: screen; will-change: transform; }
+.orb-core i:nth-child(1) { background: radial-gradient(circle at 30% 34%, rgba(236,239,245,0.95), rgba(150,156,168,0.4) 22%, transparent 42%); animation: orb-spin calc(9s * var(--speed)) linear infinite; }
+.orb-core i:nth-child(2) { background: radial-gradient(circle at 70% 66%, rgba(185,190,200,0.8), rgba(90,95,105,0.35) 24%, transparent 46%); animation: orb-spin calc(13s * var(--speed)) linear infinite reverse; }
+.orb-core i:nth-child(3) { background: radial-gradient(circle at 50% 22%, rgba(255,255,255,0.85), transparent 20%); animation: orb-spin calc(7s * var(--speed)) linear infinite; }
+.orb-rim { position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14), inset 0 calc(var(--s) * -0.06) calc(var(--s) * 0.14) rgba(220,224,232,0.32);
+  background: radial-gradient(ellipse 40% 26% at 34% 24%, rgba(255,255,255,0.6), rgba(255,255,255,0) 100%); }
+@keyframes orb-spin { to { transform: rotate(360deg); } }
+@keyframes orb-wobble {
+  0%, 50%, 100% { transform: scale(1, 1); }
+  25% { transform: scale(1.045, 0.955); }
+  75% { transform: scale(0.955, 1.045); }
 }
-@keyframes orb-drift1 { from { transform: translate(0, 0) scale(1); } to { transform: translate(45%, 55%) scale(1.25); } }
-@keyframes orb-drift2 { from { transform: translate(0, 0) scale(1.1); } to { transform: translate(-50%, -45%) scale(0.85); } }
-@keyframes orb-drift3 { from { transform: translate(-40%, 30%); opacity: 0.4; } to { transform: translate(55%, -60%); opacity: 1; } }
-@keyframes orb-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.06); opacity: 0.8; } }
-@media (prefers-reduced-motion: reduce) { .orb-glow, .orb-core, .orb-core i, .orb-shine { animation: none; } }
+@keyframes orb-breathe { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.06); opacity: 0.75; } }
+@media (prefers-reduced-motion: reduce) { .orb-body, .orb-glow, .orb-core i { animation: none; } }
