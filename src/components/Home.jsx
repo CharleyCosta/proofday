@@ -5,13 +5,16 @@ import { tempoAdvice, fitTag, WEIGHTS, SLEEP_OPTS, ENERGY_OPTS } from '../lib/te
 import { TempoFace } from './Icons.jsx';
 import Post from './Post.jsx';
 
-const LATER_KEY = 'pd-checkin-later';
+const LATER_KEY = 'pd-checkin-later'; // дата, когда окно уже показывали
+export const NEVER_KEY = 'pd-checkin-never'; // «Больше не спрашивать»
 const today = () => new Date().toDateString();
 
 // Окно «Как ты сегодня?»: всплывает через пару секунд, раз в день, пока не ответишь.
 export function CheckinSheet({ onSave, onLater }) {
   const [draft, setDraft] = useState({ sleep: null, energy: null });
   const [result, setResult] = useState(null);
+  const [never, setNever] = useState(false);
+  const toggleNever = () => { const v = !never; setNever(v); v ? localStorage.setItem(NEVER_KEY, '1') : localStorage.removeItem(NEVER_KEY); };
   const pick = (key, v) => {
     const next = { ...draft, [key]: v };
     setDraft(next);
@@ -41,7 +44,11 @@ export function CheckinSheet({ onSave, onLater }) {
             <div className="grid3 mt8">
               {ENERGY_OPTS.map(([l, sub], i) => <button key={l} className={'opt tall' + (draft.energy === i ? ' on' : '')} onClick={() => pick('energy', i)}><b>{l}</b><span>{sub}</span></button>)}
             </div>
-            <button className="btn btn-ghost full mt14" onClick={() => onLater(false)}>Позже</button>
+            <label className="check-row mt14">
+              <input type="checkbox" checked={never} onChange={toggleNever} />
+              <span>Больше не спрашивать</span>
+            </label>
+            <button className="btn btn-ghost full mt12" onClick={() => onLater(false)}>Позже</button>
           </>
         ) : (
           <div className="sheet-result">
@@ -75,7 +82,7 @@ function Hero() {
   );
 }
 
-export function TempoCard({ checkin, onAsk, onReset, onStart }) {
+export function TempoCard({ checkin, onReset, onStart }) {
   const [backlog, setBacklog] = useState([]);
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -102,13 +109,8 @@ export function TempoCard({ checkin, onAsk, onReset, onStart }) {
           </div>
           <div className="body soft mt10">{advice.text}</div>
         </>
-      ) : (
-        <button className="ask-row" onClick={onAsk}>
-          <span className="grow left">Как ты сегодня? <span className="muted">Отметить состояние</span></span>
-          <span aria-hidden="true">→</span>
-        </button>
-      )}
-      <div className="label mt14">Твой список — выбери сам, что по силам:</div>
+      ) : null}
+      <div className={'label' + (checkin ? ' mt14' : '')}>Твой список — выбери сам, что по силам:</div>
       {sorted.length === 0 && <div className="muted small mt8">Список пуст. Выпиши дела, которые висят, — Темп подскажет, что подходит сегодня.</div>}
       {sorted.map((b) => {
         const f = fitTag(advice.rec, b.weight);
@@ -168,15 +170,14 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
   const [now, setNow] = useState(Date.now());
   const [asking, setAsking] = useState(false);
 
-  // Через 20 секунд после захода спрашиваем про сон и силы — если сегодня ещё не отвечал и не нажал «Позже».
+  // Через 20 секунд на главной — один раз в день, если сегодня ещё не отвечал и не просил больше не спрашивать.
   useEffect(() => {
-    if (!checkinLoaded || checkin || localStorage.getItem(LATER_KEY) === today()) return;
-    const t = setTimeout(() => setAsking(true), 20000);
+    if (!checkinLoaded || checkin || localStorage.getItem(NEVER_KEY) || localStorage.getItem(LATER_KEY) === today()) return;
+    const t = setTimeout(() => { localStorage.setItem(LATER_KEY, today()); setAsking(true); }, 20000);
     return () => clearTimeout(t);
   }, [checkinLoaded, checkin]);
   const saveCheckin = (c) => { setCheckin(c); api.saveCheckin(c.sleep, c.energy).catch(() => {}); };
-  // answered=true — окно закрыли после совета; false — «Позже», не спрашивать до завтра.
-  const later = (answered) => { if (!answered) localStorage.setItem(LATER_KEY, today()); setAsking(false); };
+  const later = () => setAsking(false);
   const resetCheckin = () => { setCheckin(null); api.clearCheckin().catch(() => {}); setAsking(true); };
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(t); }, []);
@@ -202,7 +203,7 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
       <div className="scroll">
         <div className="pad-x mt14">
           <Hero />
-          <TempoCard checkin={checkin} onAsk={() => setAsking(true)} onReset={resetCheckin} onStart={onStart} />
+          <TempoCard checkin={checkin} onReset={resetCheckin} onStart={onStart} />
           <Pulse pulse={pulse} onStart={onStart} />
           {longScroll && (
             <div className="nudge mt10">

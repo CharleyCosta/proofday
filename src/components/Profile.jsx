@@ -148,6 +148,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
               <button className={'switch' + (showDur ? ' on' : '')} role="switch" aria-checked={showDur} aria-label="Показывать длительность" onClick={() => setShowDur(!showDur)}><span /></button>
             </div>
           </div>
+          <AskToggle />
           <div className="card-flat">
             <div className="tiny strong muted">Тема оформления</div>
             <div className="grid4 gap8 mt10">
@@ -162,6 +163,23 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
           <button className="btn btn-ghost" onClick={onSignOut}>Выйти из аккаунта</button>
         </div>
       )}
+    </div>
+  );
+}
+
+// «Спрашивать о сне и силах» — обратная сторона галочки «Больше не спрашивать» в окне.
+function AskToggle() {
+  const [on, setOn] = useState(() => !localStorage.getItem('pd-checkin-never'));
+  const toggle = () => { const v = !on; setOn(v); v ? localStorage.removeItem('pd-checkin-never') : localStorage.setItem('pd-checkin-never', '1'); };
+  return (
+    <div className="card-flat">
+      <div className="row gap12">
+        <div className="grow">
+          <div className="strong small">Спрашивать о сне и силах</div>
+          <div className="tiny muted mt4">Раз в день Темп спросит, как ты спал, и подскажет, какую задачу лучше взять.</div>
+        </div>
+        <button className={'switch' + (on ? ' on' : '')} role="switch" aria-checked={on} aria-label="Спрашивать о сне и силах" onClick={toggle}><span /></button>
+      </div>
     </div>
   );
 }
