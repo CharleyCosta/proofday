@@ -68,7 +68,7 @@ export default function Post({ task, me, showDur, onOpenProfile, onLike, onStart
             {!done && !mine && <button className="chip-btn accent-outline" onClick={onStartOwn}>Я тоже начну</button>}
             {!done && mine && (canFinish
               ? <button className="chip-btn accent" onClick={() => onFinish(task)}>Готово? Снять пруф</button>
-              : <button className="chip-btn ghost" disabled title="Закрыть задачу можно через 2 минуты после начала">Пруф — с {hm(opensAt)}</button>)}
+              : <button className="chip-btn ghost" disabled title="Закрыть задачу можно через 2 минуты после начала">Закрыть можно с {hm(opensAt)}</button>)}
             {mine && onDelete && <button className="act muted2 tiny" style={{ marginLeft: done ? 'auto' : 8 }} onClick={() => onDelete(task)}>Удалить</button>}
           </div>
         </div>
