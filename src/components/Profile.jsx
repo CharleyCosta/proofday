@@ -109,7 +109,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
           {isMe
             ? <button className="btn btn-ghost" onClick={() => setEditing(!editing)}>{editing ? 'Закрыть' : 'Редактировать'}</button>
             : <button className={'btn ' + (isFollowing ? 'btn-ghost' : 'btn-accent')} onClick={() => onToggleFollow(userId, !isFollowing)}>{isFollowing ? 'Вы подписаны' : 'Подписаться'}</button>}
-          <button className="btn btn-ghost" onClick={share}>{copied ? 'Ссылка скопирована' : 'Поделиться профилем'}</button>
+          <button className="btn btn-ghost" onClick={share}>{copied ? 'Ссылка скопирована' : 'Поделиться'}</button>
         </div>
 
         {editing && (
