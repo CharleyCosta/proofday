@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, DEMO } from '../lib/api.js';
 import { ago } from '../lib/time.js';
 import { AVATAR_COLORS } from '../themes.js';
-import { Avatar, TempoFace } from './Icons.jsx';
+import { Avatar, TempoFace, IEye, IEyeOff } from './Icons.jsx';
 
 export function Search({ me, followingIds, onToggleFollow, onOpenProfile }) {
   const [q, setQ] = useState('');
@@ -57,6 +57,7 @@ export function Auth() {
   const [mode, setMode] = useState('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPass, setShowPass] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
 
@@ -87,7 +88,11 @@ export function Auth() {
         <label className="label" htmlFor="au-email">Почта</label>
         <input id="au-email" className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <label className="label" htmlFor="au-pass">Пароль</label>
-        <input id="au-pass" className="input" type="password" required minLength={6} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} />
+        <div className="pass-wrap"><input id="au-pass" className="input" type={showPass ? 'text' : 'password'} required minLength={6} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <button type="button" className="pass-eye" onClick={() => setShowPass(!showPass)} aria-label={showPass ? 'Скрыть пароль' : 'Показать пароль'} aria-pressed={showPass}>
+            {showPass ? <IEyeOff size={20} /> : <IEye size={20} />}
+          </button>
+        </div>
         <button className="btn btn-accent big full" disabled={busy}>{busy ? 'Секунду…' : mode === 'signup' ? 'Создать аккаунт' : 'Войти'}</button>
         {msg && <div className="error">{msg}</div>}
         <button type="button" className="link-btn" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setMsg(''); }}>

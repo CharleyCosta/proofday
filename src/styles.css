@@ -256,3 +256,9 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 .viewfinder { border-radius: 28px; border-color: var(--glassBorder); }
 .rec-badge { font-weight: 500; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .vf-quote-head { font-weight: 500; }
+
+/* поле пароля с глазиком */
+.pass-wrap { position: relative; }
+.pass-wrap .input { padding-right: 52px; }
+.pass-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border: none; border-radius: 50%; background: transparent; color: var(--muted); display: flex; align-items: center; justify-content: center; }
+.pass-eye:hover { color: var(--text); }
