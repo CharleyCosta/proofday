@@ -39,7 +39,7 @@ export function startCompositor(video, canvas) {
       const now = new Date();
       const fs = Math.max(14, Math.round(w / 32));
       const text = 'ProofDay · ' + longDate(now) + ' · ' + hms(now);
-      ctx.font = `700 ${fs}px Montserrat, system-ui, sans-serif`;
+      ctx.font = `600 ${fs}px Onest, system-ui, sans-serif`;
       const pad = Math.round(fs * 0.6);
       const tw = ctx.measureText(text).width;
       ctx.fillStyle = 'rgba(0,0,0,0.55)';

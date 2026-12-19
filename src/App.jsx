@@ -21,12 +21,12 @@ export default function App() {
   const [recorder, setRecorder] = useState(null);
   const [followingIds, setFollowingIds] = useState([]);
   const [checkin, setCheckin] = useState(null);
-  const [themeKey, setThemeKey] = useState(store.get('pd-theme', 'lime'));
+  const [themeKey, setThemeKey] = useState(store.get('pd-theme-v2', 'glass'));
   const [showDur, setShowDurState] = useState(store.get('pd-show-dur', false));
   const [reloadKey, setReloadKey] = useState(0);
   const [toast, setToast] = useState('');
 
-  useEffect(() => { applyTheme(themeKey); store.set('pd-theme', themeKey); }, [themeKey]);
+  useEffect(() => { applyTheme(themeKey); store.set('pd-theme-v2', themeKey); }, [themeKey]);
   const setShowDur = (v) => { setShowDurState(v); store.set('pd-show-dur', v); };
 
   useEffect(() => {
