@@ -162,3 +162,20 @@ button:disabled { cursor: default; opacity: 0.6; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
 .seg-btn { border: 0; border-radius: 10px; padding: 9px 0; font: inherit; font-size: 14px; font-weight: 700; background: transparent; color: var(--muted); cursor: pointer; }
 .seg-btn.on { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--border2); }
+
+/* Темп: живой градиентный шар */
+.orb { --c1: var(--accent); --c2: #6E5BFF; --c3: #22D3EE; --speed: 1; position: relative; display: inline-block; flex-shrink: 0; isolation: isolate; }
+.orb-sleepy { --c1: #8B9CFF; --c2: #5B4BD6; --c3: #3BA7D9; --speed: 1.8; }
+.orb-happy { --c1: var(--accent); --c2: #FF9F5A; --c3: #FF5FA2; --speed: 0.7; }
+.orb-glow { position: absolute; inset: -18%; border-radius: 50%; background: radial-gradient(circle, var(--c2), transparent 65%); filter: blur(8px); opacity: 0.45; z-index: -1; animation: orb-breathe calc(4.5s * var(--speed)) ease-in-out infinite; }
+.orb-core { position: absolute; inset: 0; border-radius: 44% 56% 52% 48% / 50% 44% 56% 50%; overflow: hidden; transform: translateZ(0); animation: orb-morph calc(9s * var(--speed)) ease-in-out infinite; }
+.orb-core::before { content: ''; position: absolute; inset: -25%; background: conic-gradient(from 0deg, var(--c1), var(--c2), var(--c3), var(--c1)); filter: blur(var(--blur, 6px)); animation: orb-spin calc(14s * var(--speed)) linear infinite; }
+.orb-shine { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.75), rgba(255,255,255,0) 42%), radial-gradient(circle at 70% 80%, rgba(0,0,0,0.18), rgba(0,0,0,0) 50%); pointer-events: none; animation: orb-breathe calc(4.5s * var(--speed)) ease-in-out infinite; }
+@keyframes orb-spin { to { transform: rotate(360deg); } }
+@keyframes orb-morph {
+  0%, 100% { border-radius: 44% 56% 52% 48% / 50% 44% 56% 50%; }
+  33% { border-radius: 56% 44% 46% 54% / 44% 56% 48% 52%; }
+  66% { border-radius: 48% 52% 58% 42% / 56% 48% 52% 44%; }
+}
+@keyframes orb-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .orb-glow, .orb-core, .orb-core::before, .orb-shine { animation: none; } }

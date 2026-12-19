@@ -13,20 +13,14 @@ export const IClose = (p) => <S sw={2.4} {...p}><path d="M6 6l12 12M18 6L6 18" /
 export const IBack = (p) => <S sw={2.4} {...p}><path d="M15 5l-7 7 7 7" /></S>;
 export const IFlip = (p) => <S {...p}><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2" /><path d="M20 4v4h-4M4 20v-4h4" /></S>;
 
+// Темп — живой градиентный шар. Настроение меняет цвета и скорость движения.
 export function TempoFace({ mood = 'calm', size = 56 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" role="img" aria-label="Темп, твой помощник" style={{ flexShrink: 0 }}>
-      <path d="M24 13C22 8 18 6 13.5 7C14.5 11 18.5 13 24 13Z" fill="var(--accent)" opacity="0.7" />
-      <path d="M24 13C26 7 30.5 5 35 6.5C33.5 11 29.5 13 24 13Z" fill="var(--accent)" />
-      <path d="M24 13V17" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="24" cy="31" r="15" fill="var(--accent)" />
-      <g stroke="var(--onAccent)" fill="none" strokeLinecap="round" strokeWidth="2">
-        {mood === 'sleepy' && <path d="M16.5 29.5q2.5 2 5 0M26.5 29.5q2.5 2 5 0M22 36h4" />}
-        {mood === 'happy' && <><path d="M16.5 30q2.5-3 5 0M26.5 30q2.5-3 5 0" /><path d="M19 34q5 5 10 0" strokeWidth="2.2" /></>}
-        {mood === 'calm' && <path d="M21 35q3 2.5 6 0" />}
-      </g>
-      {mood === 'calm' && <><circle cx="19" cy="29" r="2.2" fill="var(--onAccent)" /><circle cx="29" cy="29" r="2.2" fill="var(--onAccent)" /></>}
-    </svg>
+    <span className={'orb orb-' + mood} style={{ width: size, height: size, '--blur': Math.max(2, Math.round(size * 0.12)) + 'px' }} role="img" aria-label="Темп, твой помощник">
+      <span className="orb-glow" />
+      <span className="orb-core" />
+      <span className="orb-shine" />
+    </span>
   );
 }
 
