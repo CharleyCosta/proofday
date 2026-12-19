@@ -82,7 +82,8 @@ function Hero() {
   );
 }
 
-export function TempoCard({ checkin, onReset, onStart }) {
+// Окно «Что начнёшь?»: открывается по кнопке «А ты? Начни за 5 секунд».
+export function StartSheet({ checkin, onReset, onStart, onClose }) {
   const [backlog, setBacklog] = useState([]);
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -100,17 +101,19 @@ export function TempoCard({ checkin, onReset, onStart }) {
   const sorted = [...backlog].sort((a, b) => order(a) - order(b) || WEIGHTS[a.weight].n - WEIGHTS[b.weight].n);
 
   return (
-    <section className="card">
+    <div className="sheet-back" onClick={onClose}>
+    <div className="sheet sheet-scroll" role="dialog" aria-modal="true" aria-label="Что начнёшь?" onClick={(e) => e.stopPropagation()}>
+      <div className="h3">Что начнёшь?</div>
       {checkin ? (
         <>
-          <div className="row between">
+          <div className="row between mt12">
             <div className="pill strong">Сегодня: {advice.day}</div>
             <button className="link-btn" onClick={onReset}>Изменить</button>
           </div>
           <div className="body soft mt10">{advice.text}</div>
         </>
       ) : null}
-      <div className={'label' + (checkin ? ' mt14' : '')}>Твой список — выбери сам, что по силам:</div>
+      <div className="label mt14">Что висит — выбери сам, что по силам:</div>
       {sorted.length === 0 && <div className="muted small mt8">Список пуст. Выпиши дела, которые висят, — Темп подскажет, что подходит сегодня.</div>}
       {sorted.map((b) => {
         const f = fitTag(advice.rec, b.weight);
@@ -138,7 +141,10 @@ export function TempoCard({ checkin, onReset, onStart }) {
           </div>
         </div>
       )}
-    </section>
+      <button className="btn btn-accent big full mt14" onClick={() => onStart()}>Новая задача</button>
+      <button className="btn btn-ghost full mt8" onClick={onClose}>Закрыть</button>
+    </div>
+    </div>
   );
 }
 
@@ -148,7 +154,7 @@ function Pulse({ pulse, onStart }) {
   const recent = pulse?.recent || [];
   const item = recent.length ? recent[i % recent.length] : null;
   return (
-    <section className="card mt10">
+    <section className="card">
       <div className="kicker"><span className="dot glow" />Прямо сейчас</div>
       <div className="row gap10" style={{ alignItems: 'baseline', marginTop: 8 }}>
         <div className="big-num">{pulse ? pulse.live : '…'}</div>
@@ -169,6 +175,7 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
   const [openedAt] = useState(Date.now());
   const [now, setNow] = useState(Date.now());
   const [asking, setAsking] = useState(false);
+  const [picking, setPicking] = useState(false);
 
   // Через 20 секунд на главной — один раз в день, если сегодня ещё не отвечал и не просил больше не спрашивать.
   useEffect(() => {
@@ -178,7 +185,7 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
   }, [checkinLoaded, checkin]);
   const saveCheckin = (c) => { setCheckin(c); api.saveCheckin(c.sleep, c.energy).catch(() => {}); };
   const later = () => setAsking(false);
-  const resetCheckin = () => { setCheckin(null); api.clearCheckin().catch(() => {}); setAsking(true); };
+  const resetCheckin = () => { setPicking(false); setCheckin(null); api.clearCheckin().catch(() => {}); setAsking(true); };
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(t); }, []);
   useEffect(() => {
@@ -203,8 +210,7 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
       <div className="scroll">
         <div className="pad-x mt14">
           <Hero />
-          <TempoCard checkin={checkin} onReset={resetCheckin} onStart={onStart} />
-          <Pulse pulse={pulse} onStart={onStart} />
+          <Pulse pulse={pulse} onStart={() => setPicking(true)} />
           {longScroll && (
             <div className="nudge mt10">
               <div className="grow">Ты уже давно в ленте. Чужой темп — не твой. Что сделаешь ты?</div>
@@ -223,6 +229,7 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
           ))}
         </div>
       </div>
+      {picking && <StartSheet checkin={checkin} onReset={resetCheckin} onStart={(t) => { setPicking(false); onStart(t); }} onClose={() => setPicking(false)} />}
       {asking && <CheckinSheet onSave={saveCheckin} onLater={later} />}
     </>
   );
