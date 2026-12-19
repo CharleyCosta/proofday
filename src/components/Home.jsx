@@ -11,30 +11,55 @@ const today = () => new Date().toDateString();
 // Окно «Как ты сегодня?»: всплывает через пару секунд, раз в день, пока не ответишь.
 export function CheckinSheet({ onSave, onLater }) {
   const [draft, setDraft] = useState({ sleep: null, energy: null });
+  const [result, setResult] = useState(null);
   const pick = (key, v) => {
     const next = { ...draft, [key]: v };
     setDraft(next);
-    if (next.sleep !== null && next.energy !== null) setTimeout(() => onSave(next), 250);
+    if (next.sleep !== null && next.energy !== null) {
+      onSave(next);
+      setTimeout(() => setResult(tempoAdvice(next)), 250);
+    }
   };
+  const close = result ? onLater.bind(null, true) : () => onLater(false);
   return (
-    <div className="sheet-back" onClick={onLater}>
+    <div className="sheet-back" onClick={close}>
       <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="ci-title" onClick={(e) => e.stopPropagation()}>
-        <div className="row gap14">
-          <div style={{ padding: 4, flexShrink: 0 }}><TempoFace size={40} /></div>
-          <div className="grow">
-            <div id="ci-title" className="h3">Как ты сегодня?</div>
-            <div className="muted small mt4">5 секунд — и Темп подскажет, какую задачу лучше взять.</div>
+        {!result ? (
+          <>
+            <div className="row gap14">
+              <div style={{ padding: 4, flexShrink: 0 }}><TempoFace size={40} /></div>
+              <div className="grow">
+                <div id="ci-title" className="h3">Как ты сегодня?</div>
+                <div className="muted small mt4">5 секунд — и Темп подскажет, какую задачу лучше взять.</div>
+              </div>
+            </div>
+            <div className="label mt14">Как спал?</div>
+            <div className="grid3 mt8">
+              {SLEEP_OPTS.map(([l, sub], i) => <button key={l} className={'opt tall' + (draft.sleep === i ? ' on' : '')} onClick={() => pick('sleep', i)}><b>{l}</b><span>{sub}</span></button>)}
+            </div>
+            <div className="label mt12">Сколько сил прямо сейчас?</div>
+            <div className="grid3 mt8">
+              {ENERGY_OPTS.map(([l, sub], i) => <button key={l} className={'opt tall' + (draft.energy === i ? ' on' : '')} onClick={() => pick('energy', i)}><b>{l}</b><span>{sub}</span></button>)}
+            </div>
+            <button className="btn btn-ghost full mt14" onClick={() => onLater(false)}>Позже</button>
+          </>
+        ) : (
+          <div className="sheet-result">
+            <div className="row gap14">
+              <div style={{ padding: 4, flexShrink: 0 }}><TempoFace size={40} mood={result.mood} /></div>
+              <div className="grow">
+                <div className="muted small">Сегодня</div>
+                <div id="ci-title" className="h3">{result.day[0].toUpperCase() + result.day.slice(1)}</div>
+              </div>
+            </div>
+            <div className="body soft mt12">{result.text}</div>
+            <div className="label mt14">Что подойдёт, например:</div>
+            <ul className="ex-list">
+              {result.examples.map((e) => <li key={e}>{e}</li>)}
+            </ul>
+            <button className="btn btn-accent big full mt14" onClick={() => onLater(true)}>Понятно</button>
           </div>
-        </div>
-        <div className="label mt14">Как спал?</div>
-        <div className="grid3 mt8">
-          {SLEEP_OPTS.map(([l, sub], i) => <button key={l} className={'opt tall' + (draft.sleep === i ? ' on' : '')} onClick={() => pick('sleep', i)}><b>{l}</b><span>{sub}</span></button>)}
-        </div>
-        <div className="label mt12">Сколько сил прямо сейчас?</div>
-        <div className="grid3 mt8">
-          {ENERGY_OPTS.map(([l, sub], i) => <button key={l} className={'opt tall' + (draft.energy === i ? ' on' : '')} onClick={() => pick('energy', i)}><b>{l}</b><span>{sub}</span></button>)}
-        </div>
-        <button className="btn btn-ghost full mt14" onClick={onLater}>Позже</button>
+        )}
       </div>
     </div>
   );
@@ -151,8 +176,9 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
     const t = setTimeout(() => setAsking(true), 3000);
     return () => clearTimeout(t);
   }, [checkinLoaded, checkin]);
-  const saveCheckin = (c) => { setCheckin(c); setAsking(false); api.saveCheckin(c.sleep, c.energy).catch(() => {}); };
-  const later = () => { localStorage.setItem(LATER_KEY, today()); setAsking(false); };
+  const saveCheckin = (c) => { setCheckin(c); api.saveCheckin(c.sleep, c.energy).catch(() => {}); };
+  // answered=true — окно закрыли после совета; false — «Позже», не спрашивать до завтра.
+  const later = (answered) => { if (!answered) localStorage.setItem(LATER_KEY, today()); setAsking(false); };
   const resetCheckin = () => { setCheckin(null); api.clearCheckin().catch(() => {}); setAsking(true); };
 
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(t); }, []);
