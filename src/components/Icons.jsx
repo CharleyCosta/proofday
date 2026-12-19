@@ -38,3 +38,4 @@ export function Avatar({ profile, size = 36, ring }) {
     </div>
   );
 }
+export const IPhoto = (p) => <S sw={2} {...p}><rect x="3" y="6" width="18" height="14" rx="3" /><circle cx="12" cy="13" r="3.5" /><path d="M8.5 6l1.5-2h4l1.5 2" /></S>;

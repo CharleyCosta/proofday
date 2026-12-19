@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { ago, hm, shortDate, duration } from '../lib/time.js';
 import { FEELS } from '../lib/tempo.js';
-import { Avatar, ICheck, IHeart, IPlay, IClose } from './Icons.jsx';
+import { isPhoto } from '../lib/camera.js';
+import { Avatar, ICheck, IHeart, IPlay, IPhoto, IClose } from './Icons.jsx';
 
 export function VideoModal({ path, label, onClose }) {
   const [url, setUrl] = useState(null);
@@ -12,9 +13,11 @@ export function VideoModal({ path, label, onClose }) {
     <div className="modal" onClick={onClose}>
       <div className="modal-box" onClick={(e) => e.stopPropagation()}>
         <div className="row between"><div className="h3">{label}</div><button className="icon-btn" onClick={onClose} aria-label="Закрыть"><IClose size={18} /></button></div>
-        {url && <video src={url} className="modal-video" autoPlay controls playsInline loop />}
-        {!url && !failed && <div className="muted pad">Загружаю видео…</div>}
-        {failed && <div className="muted pad">Видео недоступно. В демо-режиме у примеров нет видео — запиши свою задачу.</div>}
+        {url && (isPhoto(path)
+          ? <img src={url} className="modal-video" alt={label} />
+          : <video src={url} className="modal-video" autoPlay controls playsInline loop />)}
+        {!url && !failed && <div className="muted pad">Загружаю…</div>}
+        {failed && <div className="muted pad">Пруф недоступен. В демо-режиме у примеров нет видео и фото — сними свою задачу.</div>}
       </div>
     </div>
   );
@@ -48,8 +51,8 @@ export default function Post({ task, me, showDur, onOpenProfile, onLike, onStart
               {!done && <div className="live-text"><span className="dot" />В процессе · начал в {hm(started)}</div>}
               <div className="post-title">{task.title}</div>
             </div>
-            <button className="thumb" onClick={() => setVideo({ path: task.start_video_path, label: 'Старт · ' + hm(started) + ' · ' + shortDate(started) })} aria-label="Смотреть видео старта">
-              <IPlay /><span className="thumb-time">{hm(started)}</span>
+            <button className="thumb" onClick={() => setVideo({ path: task.start_video_path, label: 'Старт · ' + hm(started) + ' · ' + shortDate(started) })} aria-label="Смотреть старт">
+              {isPhoto(task.start_video_path) ? <IPhoto size={16} /> : <IPlay />}<span className="thumb-time">{hm(started)}</span>
             </button>
           </div>
           <div className="row gap2 actions">
@@ -65,11 +68,11 @@ export default function Post({ task, me, showDur, onOpenProfile, onLike, onStart
           <div className="thread-col"><div className="check-dot"><ICheck size={14} /></div></div>
           <div className="grow">
             <div className="accent strong">{showDur ? 'Сделано за ' + duration(task.started_at, task.done_at) : 'Сделано'}</div>
-            <div className="muted2 tiny">в {hm(new Date(task.done_at))} · подтверждено видео</div>
+            <div className="muted2 tiny">в {hm(new Date(task.done_at))} · подтверждено {isPhoto(task.proof_video_path) ? 'фото' : 'видео'}</div>
             {task.feel && <div className={'feel-chip' + (task.feel === 'hard' ? ' warm' : '')}>{FEELS[task.feel]}</div>}
             {task.feel_note && <div className="feel-note">«{task.feel_note}»</div>}
           </div>
-          <button className="thumb small" onClick={() => setVideo({ path: task.proof_video_path, label: 'Видео-пруф' })} aria-label="Смотреть видео-пруф"><IPlay size={12} /></button>
+          <button className="thumb small" onClick={() => setVideo({ path: task.proof_video_path, label: 'Пруф' })} aria-label="Смотреть пруф">{isPhoto(task.proof_video_path) ? <IPhoto size={14} /> : <IPlay size={12} />}</button>
         </div>
       )}
       {video && <VideoModal {...video} onClose={() => setVideo(null)} />}

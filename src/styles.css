@@ -154,3 +154,11 @@ button:disabled { cursor: default; opacity: 0.6; }
 .modal-box { width: 100%; max-width: 480px; background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 14px; }
 .modal-video { width: 100%; max-height: 70vh; border-radius: 14px; margin-top: 10px; background: #000; }
 .toast { position: absolute; left: 16px; right: 16px; bottom: 84px; background: var(--accent); color: var(--onAccent); border-radius: 14px; padding: 14px 16px; font-size: 14px; font-weight: 800; text-align: center; z-index: 30; }
+
+/* Цитата поверх камеры: видит только автор, в кадр не попадает */
+.vf-quote { position: absolute; top: 0; left: 0; right: 0; padding: 12px 14px 28px; background: linear-gradient(to bottom, rgba(0,0,0,0.72), rgba(0,0,0,0.45) 65%, rgba(0,0,0,0)); color: #F2F3F5; pointer-events: none; }
+.vf-quote-head { font-size: 14px; font-weight: 800; line-height: 1.3; }
+.vf-quote-body { font-size: 12px; line-height: 1.4; opacity: 0.85; margin-top: 3px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+.seg-btn { border: 0; border-radius: 10px; padding: 9px 0; font: inherit; font-size: 14px; font-weight: 700; background: transparent; color: var(--muted); cursor: pointer; }
+.seg-btn.on { background: var(--card); color: var(--text); box-shadow: 0 0 0 1px var(--border2); }

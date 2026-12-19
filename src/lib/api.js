@@ -201,7 +201,7 @@ function demoApi() {
 
     async createTask({ title, weight, visibility, video, sec }) {
       const id = 't' + Date.now();
-      const path = `${ME}/${id}-start`;
+      const path = `${ME}/${id}-start.${video.ext}`;
       await idbPut(path, video.blob);
       const t = { id, user_id: ME, title, weight, visibility, start_video_path: path, start_video_sec: sec, started_at: new Date().toISOString(), done_at: null };
       db.tasks.push(t); save(); return full(t);
@@ -209,7 +209,7 @@ function demoApi() {
     async completeTask(taskId, { video, sec, feel, feel_note }) {
       const t = db.tasks.find((x) => x.id === taskId);
       if (!t || t.done_at) throw new Error('Задача уже завершена');
-      const path = `${ME}/${taskId}-proof`;
+      const path = `${ME}/${taskId}-proof.${video.ext}`;
       await idbPut(path, video.blob);
       Object.assign(t, { proof_video_path: path, proof_video_sec: sec, feel, feel_note, done_at: new Date().toISOString() });
       save(); return full(t);

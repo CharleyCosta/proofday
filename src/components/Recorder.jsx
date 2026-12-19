@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
-import { openCamera, pickFormat, record, startCompositor, MIN_SEC, MAX_SEC } from '../lib/camera.js';
+import { openCamera, pickFormat, record, snapshot, startCompositor, MIN_SEC, MAX_SEC, HONESTY_QUOTES } from '../lib/camera.js';
 import { WEIGHTS, FEELS, FEEL_HINT, weightHint } from '../lib/tempo.js';
 import { IClose, IFlip, TempoFace } from './Icons.jsx';
 
-// mode: 'start' — новая задача; 'proof' — видео-пруф для задачи task.
+// mode: 'start' — новая задача; 'proof' — пруф для задачи task.
+const MEDIA_KEY = 'pd-media';
+const QUOTE_KEY = 'pd-quote';
 export default function Recorder({ mode, task, preset, recWeight, onDone, onClose }) {
   const proof = mode === 'proof';
   const videoRef = useRef(null);
@@ -13,6 +15,7 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
   const recRef = useRef(null);
   const [facing, setFacing] = useState('environment');
   const [camError, setCamError] = useState('');
+  const [camReady, setCamReady] = useState(false);
   const [phase, setPhase] = useState('idle'); // idle | recording | review | saving
   const [sec, setSec] = useState(0);
   const [clip, setClip] = useState(null);
@@ -24,28 +27,38 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
   const [feelNote, setFeelNote] = useState('');
   const [error, setError] = useState('');
   const format = useRef(pickFormat());
+  const [media, setMedia] = useState(() => (!format.current || localStorage.getItem(MEDIA_KEY) === 'photo' ? 'photo' : 'video'));
+  const [quoteIdx] = useState(() => (Number(localStorage.getItem(QUOTE_KEY)) || 0) % HONESTY_QUOTES.length);
+  // Следующее открытие камеры покажет следующую цитату (запись идемпотентна).
+  useEffect(() => { localStorage.setItem(QUOTE_KEY, String((quoteIdx + 1) % HONESTY_QUOTES.length)); }, [quoteIdx]);
+  const chooseMedia = (m) => { setMedia(m); localStorage.setItem(MEDIA_KEY, m); };
+  const photo = media === 'photo';
 
   useEffect(() => {
     let stopDraw = () => {};
     let cancelled = false;
     (async () => {
       try {
-        if (!format.current) throw new Error('norecorder');
         const stream = await openCamera(facing);
         if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return; }
         streamRef.current = stream;
         const v = videoRef.current;
         v.srcObject = stream;
         await v.play();
+        // ждём первый настоящий кадр, иначе снимок получится пустым
+        for (let i = 0; i < 100 && !v.videoWidth && !cancelled; i++) await new Promise((r) => setTimeout(r, 30));
+        if (cancelled) return;
         stopDraw = startCompositor(v, canvasRef.current);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        if (cancelled) return;
+        setCamReady(true);
         setCamError('');
       } catch (e) {
-        setCamError(e.message === 'norecorder' ? 'Этот браузер не умеет записывать видео. Открой приложение в свежем Chrome или Safari.'
-          : e.name === 'NotAllowedError' ? 'Нет доступа к камере. Разреши его в настройках браузера (значок замка рядом с адресом) и обнови страницу.'
+        setCamError(e.name === 'NotAllowedError' ? 'Нет доступа к камере. Разреши его в настройках браузера (значок замка рядом с адресом) и обнови страницу.'
           : 'Не получилось включить камеру. Проверь, что её не занимает другое приложение.');
       }
     })();
-    return () => { cancelled = true; stopDraw(); streamRef.current?.getTracks().forEach((t) => t.stop()); };
+    return () => { cancelled = true; setCamReady(false); stopDraw(); streamRef.current?.getTracks().forEach((t) => t.stop()); };
   }, [facing]);
 
   useEffect(() => () => clipUrl && URL.revokeObjectURL(clipUrl), [clipUrl]);
@@ -56,6 +69,13 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
     recRef.current = r;
     setPhase('recording');
     r.done.then((c) => { setClip(c); setClipUrl(URL.createObjectURL(c.blob)); setPhase('review'); });
+  };
+  const shoot = async () => {
+    setError('');
+    try {
+      const c = await snapshot(canvasRef.current);
+      setClip(c); setClipUrl(URL.createObjectURL(c.blob)); setPhase('review');
+    } catch (e) { setError(e.message); }
   };
   const stop = () => { if (recRef.current && recRef.current.elapsed() >= MIN_SEC) recRef.current.stop(); };
   const retake = () => { setClip(null); setClipUrl(''); setPhase('idle'); setSec(0); };
@@ -76,17 +96,19 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
 
   const canStop = sec >= MIN_SEC;
   const hint = !proof && weightHint(recWeight, weight);
+  const what = photo ? 'Сфотографируй' : 'Сними на 2–5 секунд';
   const rule = proof
-    ? 'Покажи на 2–5 секунд готовый результат. Без этого видео галочку поставить нельзя.'
-    : 'Покажи на 2–5 секунд время и дату: часы на стене, на руке, экран ноутбука или телефона. Лицо не нужно. Время записи приложение впечатает в видео само.';
+    ? `${what}, как стало: готовый результат. Без пруфа галочку поставить нельзя.`
+    : `${what}, с чего начинаешь: пустой лист, гора посуды, кроссовки у двери. В конце снимешь, как стало. Лицо не нужно — дату и время приложение поставит само.`;
+  const [qHead, qBody] = HONESTY_QUOTES[quoteIdx];
 
   return (
     <div className="screen">
       <div className="rec-head">
         <button className="icon-btn" onClick={onClose} aria-label="Закрыть"><IClose size={18} /></button>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="h3">{proof ? 'Видео-пруф' : 'Новая задача'}</div>
-          <div className="muted small">{proof ? task.title : 'Сначала пара секунд с временем и датой'}</div>
+          <div className="h3">{proof ? 'Пруф' : 'Новая задача'}</div>
+          <div className="muted small">{proof ? task.title : 'Сначала покажи, как всё выглядит сейчас'}</div>
         </div>
         {phase === 'idle' && !camError && (
           <button className="icon-btn" onClick={() => setFacing(facing === 'environment' ? 'user' : 'environment')} aria-label="Сменить камеру"><IFlip size={18} /></button>
@@ -96,13 +118,33 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
         <div className="viewfinder">
           <video ref={videoRef} muted playsInline className="hidden-video" />
           <canvas ref={canvasRef} className="vf-media" style={{ display: clip ? 'none' : 'block' }} />
-          {clip && <video src={clipUrl} className="vf-media" autoPlay loop muted playsInline controls />}
+          {clip && (clip.type.startsWith('image/')
+            ? <img src={clipUrl} className="vf-media" alt="Снятое фото" />
+            : <video src={clipUrl} className="vf-media" autoPlay loop muted playsInline controls />)}
+          {phase === 'idle' && !camError && (
+            <div className="vf-quote" aria-live="polite">
+              <div className="vf-quote-head">{qHead}</div>
+              <div className="vf-quote-body">{qBody}</div>
+            </div>
+          )}
           {phase === 'recording' && <div className="rec-badge"><span className="dot" />REC {sec}с / {MAX_SEC}с</div>}
           {camError && <div className="vf-error">{camError}</div>}
         </div>
         <div className="note-card">{rule}</div>
 
-        {phase === 'idle' && !camError && <button className="btn btn-live big" onClick={start}>Записать 2–5 секунд</button>}
+        {phase === 'idle' && !camError && (
+          <>
+            {format.current && (
+              <div className="seg" role="tablist" aria-label="Что снимать">
+                <button role="tab" aria-selected={!photo} className={'seg-btn' + (!photo ? ' on' : '')} onClick={() => chooseMedia('video')}>Видео</button>
+                <button role="tab" aria-selected={photo} className={'seg-btn' + (photo ? ' on' : '')} onClick={() => chooseMedia('photo')}>Фото</button>
+              </div>
+            )}
+            {photo
+              ? <button className="btn btn-live big" onClick={shoot} disabled={!camReady}>{camReady ? 'Сделать фото' : 'Включаю камеру…'}</button>
+              : <button className="btn btn-live big" onClick={start} disabled={!camReady}>{camReady ? 'Записать 2–5 секунд' : 'Включаю камеру…'}</button>}
+          </>
+        )}
         {phase === 'recording' && (
           <button className="btn btn-live-outline big" onClick={stop} style={{ opacity: canStop ? 1 : 0.5 }}>
             {canStop ? 'Готово, остановить' : 'Минимум 2 секунды…'}
