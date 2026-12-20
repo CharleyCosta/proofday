@@ -262,12 +262,16 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
         if (busy || rested) { if (alive) setNudgeTick((k) => k + 1); return; } // проверим снова позже
       } catch { /* не смогли проверить — всё равно покажем */ }
       if (!alive) return;
-      localStorage.setItem(NUDGE_KEY, JSON.stringify({ day: today(), count: count + 1 }));
-      setNowAsk(true);
+      setNowAsk(true); // счётчик растёт только по нажатию кнопки: обновил страницу — то же окно через то же время
     }, delay);
     return () => { alive = false; clearTimeout(t); };
   }, [checkinLoaded, checkinDue, asking, picking, nowAsk, nudgeTick]);
-  const snoozeNudge = () => setNowAsk(false);
+  const bumpNudge = () => {
+    const n = readNudge();
+    const count = n.day === today() ? n.count || 0 : 0;
+    localStorage.setItem(NUDGE_KEY, JSON.stringify({ day: today(), count: count + 1 }));
+  };
+  const snoozeNudge = () => { bumpNudge(); setNowAsk(false); };
   useEffect(() => {
     setError('');
     api.feed({ following: tab === 'following', followingIds }).then(setTasks).catch((e) => setError(e.message));
@@ -303,7 +307,7 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
         </div>
       </div>
       {picking && <StartSheet checkin={checkin} onReset={resetCheckin} onStart={(t) => { setPicking(false); onStart(t); }} onClose={() => setPicking(false)} />}
-      {nowAsk && <NowSheet onStart={(p) => { setNowAsk(false); onStart(p); }} onClose={snoozeNudge} />}
+      {nowAsk && <NowSheet onStart={(p) => { bumpNudge(); setNowAsk(false); onStart(p); }} onClose={snoozeNudge} />}
       {asking && <CheckinSheet onSave={saveCheckin} onLater={later} />}
     </>
   );
