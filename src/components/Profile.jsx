@@ -193,7 +193,7 @@ function NudgeToggle() {
       <div className="row gap12">
         <div className="grow">
           <div className="strong small">Напоминать, когда залипаю</div>
-          <div className="tiny muted mt4">Если листаешь ленту 3 минуты и у тебя нет задачи в процессе, появится окно «Что можешь сделать прямо сейчас?». Не чаще 3 раз в день.</div>
+          <div className="tiny muted mt4">Если листаешь ленту и у тебя нет задачи в процессе, появится окно «Что ты можешь сделать прямо сейчас?». Не чаще 3 раз в день.</div>
         </div>
         <button className={'switch' + (on ? ' on' : '')} role="switch" aria-checked={on} aria-label="Напоминать, когда залипаю" onClick={toggle}><span /></button>
       </div>

@@ -151,11 +151,9 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
 // «Что можешь сделать прямо сейчас?» — через 20 секунд в ленте, один раз за заход.
 // Правило 5 секунд: 5-4-3-2-1 — и вместо цифры «Поехали». Окно само не исчезает, без упрёков.
 export const NUDGE_OFF_KEY = 'pd-nudge-off'; // настройка «Напоминать, когда залипаю»
-const NUDGE_KEY = 'pd-nudge'; // { first, day, count, snoozeUntil }
-const NUDGE_FIRST_MS = 20 * 1000;      // новичку — через 20 секунд
-const NUDGE_MS = 3 * 60 * 1000;        // дальше — после 3 минут в ленте подряд
-const NUDGE_PER_DAY = 3;
-const NUDGE_SNOOZE = [10, 20];         // «Не сейчас»: пауза 10, потом 20 минут
+const NUDGE_KEY = 'pd-nudge'; // { day, count }
+// В ленте без дела: 1-й раз за день — через 20 с, после «Не сейчас» — через 1 мин, потом — через 3 мин. Больше 3 раз в день не показываем.
+const NUDGE_DELAYS = [20 * 1000, 60 * 1000, 3 * 60 * 1000];
 const NUDGE_REST_MS = 15 * 60 * 1000;  // только что закрыл задачу — не трогаем
 const readNudge = () => { try { return JSON.parse(localStorage.getItem(NUDGE_KEY)) || {}; } catch { return {}; } };
 const NOW_IDEAS = ['Помыть посуду', 'Уборка 30 минут', 'Прочитать 5 страниц', 'Прогуляться 20 минут', 'Позвонить маме', 'Разобрать почту', 'Сделать зарядку'];
@@ -234,8 +232,8 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
     if (!checkinLoaded || checkinDue || asking || picking || nowAsk || localStorage.getItem(NUDGE_OFF_KEY)) return;
     const n = readNudge();
     const count = n.day === today() ? n.count || 0 : 0;
-    if (n.first && count >= NUDGE_PER_DAY) return;
-    const delay = Math.max(n.first ? NUDGE_MS : NUDGE_FIRST_MS, (n.day === today() && n.snoozeUntil || 0) - Date.now());
+    if (count >= NUDGE_DELAYS.length) return;
+    const delay = NUDGE_DELAYS[count];
     let alive = true;
     const t = setTimeout(async () => {
       // Есть задача в процессе — человек работает, не трогаем. Только что закрыл — тоже.
@@ -246,17 +244,12 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
         if (busy || rested) { if (alive) setNudgeTick((k) => k + 1); return; } // проверим снова позже
       } catch { /* не смогли проверить — всё равно покажем */ }
       if (!alive) return;
-      localStorage.setItem(NUDGE_KEY, JSON.stringify({ first: true, day: today(), count: count + 1, snoozeUntil: 0 }));
+      localStorage.setItem(NUDGE_KEY, JSON.stringify({ day: today(), count: count + 1 }));
       setNowAsk(true);
     }, delay);
     return () => { alive = false; clearTimeout(t); };
   }, [checkinLoaded, checkinDue, asking, picking, nowAsk, nudgeTick]);
-  const snoozeNudge = () => {
-    const n = readNudge();
-    const mins = NUDGE_SNOOZE[Math.min(NUDGE_SNOOZE.length - 1, Math.max(0, (n.count || 1) - 1))];
-    localStorage.setItem(NUDGE_KEY, JSON.stringify({ ...n, snoozeUntil: Date.now() + mins * 60000 }));
-    setNowAsk(false);
-  };
+  const snoozeNudge = () => setNowAsk(false);
   useEffect(() => {
     setError('');
     api.feed({ following: tab === 'following', followingIds }).then(setTasks).catch((e) => setError(e.message));
