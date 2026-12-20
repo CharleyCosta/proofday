@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { api, DEMO } from '../lib/api.js';
 import { ago } from '../lib/time.js';
 import { AVATAR_COLORS } from '../themes.js';
-import { Avatar, TempoFace, IEye, IEyeOff } from './Icons.jsx';
+import { Avatar, IEye, IEyeOff } from './Icons.jsx';
+import LogoMark from './LogoMark.jsx';
 
 export function Search({ me, followingIds, onToggleFollow, onOpenProfile }) {
   const [q, setQ] = useState('');
@@ -81,7 +82,7 @@ export function Auth() {
   return (
     <div className="screen center-screen">
       <form className="auth" onSubmit={submit}>
-        <TempoFace size={72} mood="happy" />
+        <LogoMark size={150} />
         <div className="logo big">Proof<span>Day</span></div>
         <div className="muted center">Пока ты настраиваешься — кто-то уже делает.<br />Покажи, что делаешь ты.</div>
         {DEMO && <div className="note-card small">Демо-режим: база ещё не подключена, всё хранится только в этом браузере. Введи любую почту и пароль.</div>}
