@@ -148,6 +148,36 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
   );
 }
 
+// «Что можешь сделать прямо сейчас?» — через 20 секунд в ленте, один раз за заход.
+// 5 секунд обратного отсчёта: начал печатать — отсчёт останавливается; не тронул — окно тихо закрывается.
+const NOW_KEY = 'pd-now-shown';
+function NowSheet({ onStart, onClose }) {
+  const [left, setLeft] = useState(5);
+  const [hold, setHold] = useState(false);
+  const [title, setTitle] = useState('');
+  useEffect(() => {
+    if (hold) return;
+    if (left <= 0) { onClose(); return; }
+    const t = setTimeout(() => setLeft(left - 1), 1000);
+    return () => clearTimeout(t);
+  }, [left, hold]);
+  const go = () => onStart(title.trim() ? { title: title.trim() } : undefined);
+  return (
+    <div className="sheet-back" onClick={onClose}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="now-title" onClick={(e) => { e.stopPropagation(); setHold(true); }}>
+        <div className="row between gap12">
+          <div id="now-title" className="h3">Напиши, что можешь сделать прямо сейчас</div>
+          {!hold && <div className="now-count" aria-label={'Осталось ' + left + ' секунд'} key={left}>{left}</div>}
+        </div>
+        <input className="input mt14" value={title} maxLength={140} onFocus={() => setHold(true)} onChange={(e) => { setHold(true); setTitle(e.target.value); }}
+          placeholder="Например: помыть посуду" aria-label="Что сделаешь" onKeyDown={(e) => e.key === 'Enter' && go()} />
+        <button className="btn btn-accent big full mt12" onClick={go}>Начать</button>
+        <button className="btn btn-ghost full mt8" onClick={onClose}>Не сейчас</button>
+      </div>
+    </div>
+  );
+}
+
 function Pulse({ pulse, onStart }) {
   const [i, setI] = useState(0);
   useEffect(() => { const t = setInterval(() => setI((x) => x + 1), 4000); return () => clearInterval(t); }, []);
@@ -172,8 +202,7 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
   const [tasks, setTasks] = useState(null);
   const [pulse, setPulse] = useState(null);
   const [error, setError] = useState('');
-  const [openedAt] = useState(Date.now());
-  const [now, setNow] = useState(Date.now());
+  const [nowAsk, setNowAsk] = useState(false);
   const [asking, setAsking] = useState(false);
   const [picking, setPicking] = useState(false);
 
@@ -187,7 +216,13 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
   const later = () => setAsking(false);
   const resetCheckin = () => { setPicking(false); setCheckin(null); api.clearCheckin().catch(() => {}); setAsking(true); };
 
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(t); }, []);
+  // Окно «прямо сейчас» ждёт, пока не закроют опрос о сне, и не мешает другим окнам.
+  const checkinDue = checkinLoaded && !checkin && !localStorage.getItem(NEVER_KEY) && localStorage.getItem(LATER_KEY) !== today();
+  useEffect(() => {
+    if (!checkinLoaded || checkinDue || asking || picking || sessionStorage.getItem(NOW_KEY)) return;
+    const t = setTimeout(() => { sessionStorage.setItem(NOW_KEY, '1'); setNowAsk(true); }, 20000);
+    return () => clearTimeout(t);
+  }, [checkinLoaded, checkinDue, asking, picking]);
   useEffect(() => {
     setError('');
     api.feed({ following: tab === 'following', followingIds }).then(setTasks).catch((e) => setError(e.message));
@@ -199,7 +234,6 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
     api.react(task.id, kind).catch(() => onChanged());
   };
   const visible = (tasks || []).filter((t) => !isStale(t));
-  const longScroll = now - openedAt > 3 * 60 * 1000;
 
   return (
     <>
@@ -211,12 +245,6 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
         <div className="pad-x mt14">
           <Hero />
           <Pulse pulse={pulse} onStart={() => setPicking(true)} />
-          {longScroll && (
-            <div className="nudge mt10">
-              <div className="grow">Ты уже давно в ленте. Чужой темп — не твой. Что сделаешь ты?</div>
-              <button className="chip-btn warm" onClick={() => onStart()}>Начать</button>
-            </div>
-          )}
         </div>
         <div className="mt14 divider-top">
           {error && <div className="error pad">{error}</div>}
@@ -230,6 +258,7 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
         </div>
       </div>
       {picking && <StartSheet checkin={checkin} onReset={resetCheckin} onStart={(t) => { setPicking(false); onStart(t); }} onClose={() => setPicking(false)} />}
+      {nowAsk && <NowSheet onStart={(p) => { setNowAsk(false); onStart(p); }} onClose={() => setNowAsk(false)} />}
       {asking && <CheckinSheet onSave={saveCheckin} onLater={later} />}
     </>
   );
