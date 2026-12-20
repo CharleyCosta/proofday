@@ -77,7 +77,7 @@ function Hero() {
     <section className="hero">
       <div className="hero-orb"><TempoFace size={44} /></div>
       <h1 className="hero-title">Твой дневник прокрастинатора</h1>
-      <p className="hero-sub">Ставь задачи, подтверждай их пруфами, обменивайся достижениями с другими.</p>
+      <p className="hero-sub">Ставь задачи, подтверждай их пруфами, делись достижениями и вдохновляй других.</p>
     </section>
   );
 }
