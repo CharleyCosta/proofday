@@ -139,7 +139,17 @@ export function Auth() {
             {showPass ? <IEyeOff size={20} /> : <IEye size={20} />}
           </button>
         </div>
-        <button className="btn btn-accent big full" disabled={busy}>{busy ? 'Секунду…' : mode === 'signup' ? 'Создать аккаунт' : 'Войти'}</button>
+        <div className="auth-submit">
+          <button className={'btn btn-accent big full' + (busy ? ' is-loading' : '')} disabled={busy} aria-busy={busy}>
+            <span className="auth-label">{mode === 'signup' ? 'Создать аккаунт' : 'Войти'}</span>
+            {busy && (
+              <span className="auth-loader" role="status" aria-label="Входим">
+                <svg className="auth-orbit" viewBox="0 0 56 56" aria-hidden="true"><rect x="1" y="1" width="54" height="54" rx="17" pathLength="100" /></svg>
+                <svg className="auth-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 18L18 6M9 6h9v9" /></svg>
+              </span>
+            )}
+          </button>
+        </div>
         {msg && <div className="error">{msg}</div>}
         <button type="button" className="link-btn" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setMsg(''); }}>
           {mode === 'signup' ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Создать'}
