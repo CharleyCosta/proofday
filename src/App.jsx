@@ -7,7 +7,7 @@ import Home from './components/Home.jsx';
 import Profile from './components/Profile.jsx';
 import Recorder from './components/Recorder.jsx';
 import { Search, Activity, Auth, Onboarding } from './components/Screens.jsx';
-import { LATEST_NEWS, heartSeenAt } from './lib/changelog.js';
+import { CHANGELOG, heartSeenAt } from './lib/changelog.js';
 
 const store = {
   get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
@@ -23,15 +23,16 @@ export default function App() {
   const [followingIds, setFollowingIds] = useState([]);
   const [checkin, setCheckin] = useState(null);
   const [checkinLoaded, setCheckinLoaded] = useState(false);
-  // Огонёк на сердечке: есть обновление платформы или новые реакции/подписки с прошлого захода в «Активность».
-  const [heartDot, setHeartDot] = useState(false);
+  // Счётчик на сердечке: новые обновления платформы + реакции/подписки с прошлого захода в «Активность».
+  const [heartCount, setHeartCount] = useState(0);
   const [themeKey, setThemeKey] = useState(store.get('pd-theme-v2', 'glass'));
   useEffect(() => {
     if (!me) return;
     const check = () => {
       const seen = heartSeenAt();
-      if (LATEST_NEWS > (seen.news || 0)) { setHeartDot(true); return; }
-      api.activity().then((items) => setHeartDot(items.some((a) => new Date(a.at).getTime() > seen.at))).catch(() => {});
+      const news = CHANGELOG.filter((n) => n.id > (seen.news || 0)).length;
+      setHeartCount(news);
+      api.activity().then((items) => setHeartCount(news + items.filter((a) => new Date(a.at).getTime() > seen.at).length)).catch(() => {});
     };
     check();
     const t = setInterval(check, 60000);
@@ -113,7 +114,7 @@ export default function App() {
               onStart={startTask} onFinish={finishTask} onOpenProfile={(id) => go({ name: 'profile', id })} onChanged={() => setReloadKey((k) => k + 1)} />
           )}
           {screen.name === 'search' && <Search me={me} followingIds={followingIds} onToggleFollow={toggleFollow} onOpenProfile={(id) => go({ name: 'profile', id })} />}
-          {screen.name === 'activity' && <Activity onOpenProfile={(id) => go({ name: 'profile', id })} onSeen={() => setHeartDot(false)} />}
+          {screen.name === 'activity' && <Activity onOpenProfile={(id) => go({ name: 'profile', id })} onSeen={() => setHeartCount(0)} />}
           {screen.name === 'profile' && (
             <Profile key={screen.id} userId={screen.id} me={me} isFollowing={followingIds.includes(screen.id)} onToggleFollow={toggleFollow}
               onBack={back} onFinish={finishTask} onStart={startTask} onOpenProfile={(id) => id !== screen.id && go({ name: 'profile', id })}
@@ -124,7 +125,7 @@ export default function App() {
             <button className={screen.name === 'home' ? 'on' : ''} onClick={() => tab('home')} aria-label="Главная"><IHome size={26} /></button>
             <button className={screen.name === 'search' ? 'on' : ''} onClick={() => tab('search')} aria-label="Поиск"><ISearch size={26} /></button>
             <button className="nav-plus" onClick={() => startTask()} aria-label="Начать задачу"><IPlus size={22} /></button>
-            <button className={screen.name === 'activity' ? 'on' : ''} onClick={() => tab('activity')} aria-label={heartDot ? 'Активность, есть новое' : 'Активность'}><span className="nav-ic"><IHeart size={26} />{heartDot && <span className="nav-dot" />}</span></button>
+            <button className={screen.name === 'activity' ? 'on' : ''} onClick={() => tab('activity')} aria-label={heartCount ? `Активность, новое: ${heartCount}` : 'Активность'}><span className="nav-ic"><IHeart size={26} />{heartCount > 0 && <span className="nav-badge">{heartCount > 99 ? '99+' : heartCount}</span>}</span></button>
             <button className={screen.name === 'profile' && screen.id === me.id ? 'on' : ''} onClick={() => tab('profile')} aria-label="Профиль"><IUser size={26} /></button>
           </nav>
         </div>

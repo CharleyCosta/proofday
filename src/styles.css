@@ -379,10 +379,9 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 .auth > .logo-mark { align-self: center; margin: 24px 0 -44px; }
 /* Огонёк на сердечке и «Что нового» в Активности */
 .nav-ic { position: relative; display: inline-flex; }
-.nav-dot { position: absolute; top: -2px; right: -5px; width: 8px; height: 8px; border-radius: 50%;
-  background: radial-gradient(circle, #fff 0%, var(--text) 55%, color-mix(in srgb, var(--text) 60%, #000) 100%);
-  box-shadow: 0 0 5px 1px color-mix(in srgb, var(--text) 70%, transparent), 0 0 12px 3px color-mix(in srgb, var(--text) 20%, transparent); }
-.unread-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--text); box-shadow: 0 0 6px color-mix(in srgb, var(--text) 60%, transparent); }
+.nav-badge { position: absolute; top: -6px; left: 15px; min-width: 17px; height: 17px; padding: 0 5px; box-sizing: border-box; border-radius: 9px;
+  background: #339cff; color: #fff; font-size: 11px; font-weight: 600; line-height: 17px; text-align: center; font-variant-numeric: tabular-nums; }
+.unread-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: #339cff; }
 .news-pin { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; color: var(--text); padding: 14px; margin: 12px 0 6px; border-radius: 22px; background: var(--glass); border: 1px solid var(--glassBorder); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .sys-mark { width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--text) 45%, transparent); display: flex; align-items: center; justify-content: center; color: var(--text); }
 .news-item { padding: 14px 0; border-bottom: 1px solid var(--glassBorder); }
