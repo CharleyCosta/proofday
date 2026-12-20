@@ -350,14 +350,18 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 @keyframes now-tick { from { transform: scale(1.12); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .now-digits { animation: none; } }
 .now-foot { margin-top: -12px; font-size: 13px; line-height: 1.4; color: var(--muted); }
-/* Лампочка «Прямо сейчас»: стеклянный светодиод — яркая сердцевина, блик, ореол, мягкое «дыхание» */
-.dot.glow { position: relative; width: 10px; height: 10px;
-  background: radial-gradient(circle at 50% 55%, #FFD9D4 0%, #FF6B5E 35%, var(--live) 60%, #B3170D 100%);
-  box-shadow: 0 0 4px 1px rgba(255,69,58,0.9), 0 0 12px 3px rgba(255,69,58,0.55), 0 0 26px 8px rgba(255,69,58,0.22), inset 0 -1px 2px rgba(0,0,0,0.35);
-  animation: led-breathe 2.6s ease-in-out infinite; top: -1px; }
-.dot.glow::after { content: ''; position: absolute; top: 1.5px; left: 2.5px; width: 3.5px; height: 2.5px; border-radius: 50%; background: rgba(255,255,255,0.85); filter: blur(0.3px); }
+/* «Живое» без красного: белый светодиод (в светлой теме — тёмный), мягко «дышит».
+   Красный остаётся только в камере (запись) и в ошибках. */
+.kicker, .live-text, .live-pill { color: color-mix(in srgb, var(--text) 82%, transparent); }
+.dot { background: var(--text); animation: led-soft 2.6s ease-in-out infinite; }
+.dot.glow { position: relative; top: -1px; width: 9px; height: 9px;
+  background: radial-gradient(circle at 50% 50%, #FFFFFF 0%, var(--text) 50%, color-mix(in srgb, var(--text) 60%, #000) 100%);
+  box-shadow: 0 0 5px 1px color-mix(in srgb, var(--text) 70%, transparent), 0 0 16px 4px color-mix(in srgb, var(--text) 20%, transparent);
+  animation: led-breathe 2.6s ease-in-out infinite; }
 @keyframes led-breathe {
-  0%, 100% { box-shadow: 0 0 4px 1px rgba(255,69,58,0.9), 0 0 12px 3px rgba(255,69,58,0.55), 0 0 26px 8px rgba(255,69,58,0.22), inset 0 -1px 2px rgba(0,0,0,0.35); }
-  50% { box-shadow: 0 0 3px 1px rgba(255,69,58,0.7), 0 0 8px 2px rgba(255,69,58,0.35), 0 0 16px 4px rgba(255,69,58,0.12), inset 0 -1px 2px rgba(0,0,0,0.35); }
+  0%, 100% { box-shadow: 0 0 5px 1px color-mix(in srgb, var(--text) 70%, transparent), 0 0 16px 4px color-mix(in srgb, var(--text) 20%, transparent); }
+  50% { box-shadow: 0 0 3px 0 color-mix(in srgb, var(--text) 45%, transparent), 0 0 9px 2px color-mix(in srgb, var(--text) 8%, transparent); }
 }
-@media (prefers-reduced-motion: reduce) { .dot.glow { animation: none; } }
+@keyframes led-soft { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .dot, .dot.glow { animation: none; } }
+.rec-badge .dot { background: var(--live); }

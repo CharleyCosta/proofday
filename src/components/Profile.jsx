@@ -83,7 +83,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
             <div className="h1">{profile.name}</div>
             <div className="muted small">@{profile.handle}</div>
           </div>
-          <Avatar profile={profile} size={68} ring={live ? 'var(--live)' : 'var(--accent)'} />
+          <Avatar profile={profile} size={68} ring={live ? 'color-mix(in srgb, var(--text) 75%, transparent)' : 'var(--accent)'} />
         </div>
         {profile.bio && <div className="body mt10">{profile.bio}</div>}
         <div className="muted small mt8"><b className="text">{counts.followers}</b> {plural(counts.followers, ['подписчик', 'подписчика', 'подписчиков'])} · <b className="text">{counts.following}</b> {plural(counts.following, ['подписка', 'подписки', 'подписок'])}</div>

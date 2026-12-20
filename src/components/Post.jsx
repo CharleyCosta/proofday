@@ -100,7 +100,7 @@ export default function Post({ task, me, showDur, onOpenProfile, onReact, onStar
       <div className="row gap12">
         <div className="thread-col">
           <button className="plain" onClick={() => onOpenProfile(task.user_id)} aria-label={'Профиль ' + task.profile?.handle}>
-            <Avatar profile={task.profile} ring={done ? null : 'var(--live)'} />
+            <Avatar profile={task.profile} ring={done ? null : 'color-mix(in srgb, var(--text) 75%, transparent)'} />
           </button>
           {done && <div className="thread-line" />}
         </div>
