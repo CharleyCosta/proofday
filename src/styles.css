@@ -404,3 +404,6 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 @media (prefers-reduced-motion: reduce) { .ts-knob, .theme-switch svg { transition: none; } }
 
 .news-text { margin-top: 10px; white-space: pre-line; font-size: 15px; line-height: 1.6; color: var(--text); }
+
+/* Подсказки в полях — тише основного текста */
+.input::placeholder { color: color-mix(in srgb, var(--text) 28%, transparent); opacity: 1; }
