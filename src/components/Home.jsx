@@ -226,7 +226,6 @@ function Pulse({ pulse, onStart }) {
       </div>
       {item && <div className="ticker"><span className="accent">✓</span> Только что: <b>{item.profile?.handle}</b> закрыл(а) «{item.title}»</div>}
       <button className="btn btn-accent big full mt14" onClick={() => onStart()}>Начать своё</button>
-      <div className="pulse-foot">Даже 5 минут считаются</div>
     </section>
   );
 }
