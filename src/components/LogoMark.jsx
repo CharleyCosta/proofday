@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 // Проигрывается один раз, дальше — статичный знак.
 const C = [160, 160], ANG = -0.62, RX = 122, RY = 34, ca = Math.cos(ANG), sa = Math.sin(ANG);
 const E = (th) => [C[0] + RX * Math.cos(th) * ca - RY * Math.sin(th) * sa, C[1] + RX * Math.cos(th) * sa + RY * Math.sin(th) * ca];
-const S = [134, 186], T = [180, 140];
+const S = [138, 182], T = [184, 136];
 const P = [], F = [];
 (() => {
   const th0 = Math.PI * 0.95, th1 = th0 - 2 * Math.PI - 0.55;
