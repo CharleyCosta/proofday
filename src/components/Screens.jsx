@@ -53,8 +53,7 @@ function NewsSheet({ onClose }) {
         {CHANGELOG.map((n, k) => (
           <div key={n.id} className="news-item">
             <div className="news-date">{k === 0 && <span className="news-new">NEW</span>}{fmtDay(n.date)}</div>
-            <div className="news-title">{n.title}</div>
-            <ul className="ex-list">{n.items.map((t) => <li key={t}>{t}</li>)}</ul>
+            <div className="news-text">{n.text}</div>
           </div>
         ))}
         <button className="btn btn-accent big full mt12" onClick={onClose}>Понятно</button>
