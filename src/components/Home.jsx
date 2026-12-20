@@ -165,7 +165,7 @@ function NowSheet({ onStart, onClose }) {
       <div className="now-inner">
         <div id="now-title" className="now-title">Напиши, что можешь сделать прямо сейчас</div>
         {left > 0
-          ? <div className="now-count" aria-live="polite"><span key={left} className="now-digits">00:0{left}</span></div>
+          ? <div className="now-count" aria-live="polite"><div className="now-display"><span key={left} className="now-digits">00:0{left}</span></div></div>
           : <button className="now-count go" onClick={go}>Поехали</button>}
         <input className="input now-input" value={title} maxLength={140} onChange={(e) => setTitle(e.target.value)}
           placeholder="Например: помыть посуду" aria-label="Что сделаешь" onKeyDown={(e) => e.key === 'Enter' && go()} />

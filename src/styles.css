@@ -313,15 +313,24 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 .now-screen { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(6,6,8,0.42); -webkit-backdrop-filter: blur(28px) saturate(160%); backdrop-filter: blur(28px) saturate(160%); animation: fade-in 0.3s ease; }
 .now-inner { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 28px; }
 .now-title { font-size: 26px; line-height: 1.2; font-weight: 500; letter-spacing: -0.01em; }
-/* Жидкое стекло: прозрачная плитка, блик сверху, светлая кромка, мягкая тень */
-.now-count { position: relative; min-width: 230px; height: 112px; padding: 0 28px; border-radius: 30px; display: flex; align-items: center; justify-content: center; overflow: hidden;
-  background: linear-gradient(160deg, rgba(255,255,255,0.20), rgba(255,255,255,0.05) 45%, rgba(255,255,255,0.10));
-  border: 1px solid rgba(255,255,255,0.28);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -1px 0 rgba(255,255,255,0.12), inset 0 0 24px rgba(255,255,255,0.06), 0 18px 50px rgba(0,0,0,0.45);
+/* Жидкое стекло с объёмной рамкой: внешний «корпус» со скосом и утопленный экран */
+.now-count { position: relative; min-width: 240px; height: 120px; padding: 9px; border-radius: 20px; display: flex; align-items: stretch; justify-content: center;
+  background: linear-gradient(145deg, rgba(255,255,255,0.34), rgba(255,255,255,0.08) 40%, rgba(255,255,255,0.03) 60%, rgba(255,255,255,0.16));
+  border: 1px solid rgba(255,255,255,0.30);
+  box-shadow:
+    inset 1px 1px 0 rgba(255,255,255,0.65),     /* светлый скос сверху-слева */
+    inset -1px -1px 0 rgba(0,0,0,0.45),         /* тёмный скос снизу-справа */
+    inset 0 2px 6px rgba(255,255,255,0.10),
+    0 1px 0 rgba(255,255,255,0.10),
+    0 6px 12px rgba(0,0,0,0.35),
+    0 24px 60px rgba(0,0,0,0.55);
   -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); color: #F5F5F7; }
-.now-count::before { content: ''; position: absolute; inset: 0 0 55% 0; border-radius: 30px 30px 60% 60% / 30px 30px 24px 24px; background: linear-gradient(to bottom, rgba(255,255,255,0.22), rgba(255,255,255,0)); pointer-events: none; }
-.now-digits { position: relative; font-size: 64px; font-weight: 200; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(255,255,255,0.35); animation: now-tick 1s ease; display: inline-block; }
-.now-count.go { font-size: 26px; font-weight: 500; color: #000; background: linear-gradient(160deg, rgba(255,255,255,0.98), rgba(225,225,230,0.92)); border-color: rgba(255,255,255,0.7); }
+.now-display { position: relative; flex: 1; border-radius: 12px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  background: linear-gradient(180deg, rgba(0,0,0,0.55), rgba(10,10,14,0.35));
+  box-shadow: inset 0 3px 8px rgba(0,0,0,0.7), inset 0 -1px 0 rgba(255,255,255,0.14), inset 0 0 0 1px rgba(0,0,0,0.5); }
+.now-display::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 46%; background: linear-gradient(to bottom, rgba(255,255,255,0.12), rgba(255,255,255,0)); pointer-events: none; }
+.now-digits { position: relative; font-size: 62px; font-weight: 200; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(255,255,255,0.35); animation: now-tick 1s ease; display: inline-block; }
+.now-count.go { align-items: center; font-size: 26px; font-weight: 500; color: #000; background: linear-gradient(145deg, #FFFFFF, #DCDCE1); border-color: rgba(255,255,255,0.8); }
 .now-input { width: 100%; text-align: center; }
 .now-btns { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @keyframes now-tick { from { transform: scale(1.12); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
