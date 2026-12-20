@@ -132,9 +132,9 @@ export function Auth() {
         <div className="muted center">Пока ты настраиваешься — кто-то уже делает.<br />Покажи, что делаешь ты.</div>
         {DEMO && <div className="note-card small">Демо-режим: база ещё не подключена, всё хранится только в этом браузере. Введи любую почту и пароль.</div>}
         <label className="label" htmlFor="au-email">Почта</label>
-        <input id="au-email" className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input id="au-email" className="input" type="email" required autoComplete="email" placeholder="you@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         <label className="label" htmlFor="au-pass">Пароль</label>
-        <div className="pass-wrap"><input id="au-pass" className="input" type={showPass ? 'text' : 'password'} required minLength={6} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} />
+        <div className="pass-wrap"><input id="au-pass" className="input" type={showPass ? 'text' : 'password'} required minLength={mode === 'signup' ? 8 : 6} placeholder="Минимум 8 символов" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} />
           <button type="button" className="pass-eye" onClick={() => setShowPass(!showPass)} aria-label={showPass ? 'Скрыть пароль' : 'Показать пароль'} aria-pressed={showPass}>
             {showPass ? <IEyeOff size={20} /> : <IEye size={20} />}
           </button>
