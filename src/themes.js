@@ -5,6 +5,7 @@ export const THEMES = {
 
 export function applyTheme(key) {
   const th = THEMES[key] || THEMES.glass;
+  document.documentElement.dataset.theme = THEMES[key] ? key : 'glass';
   const root = document.documentElement.style;
   for (const [k, v] of Object.entries(th)) if (k !== 'name') root.setProperty('--' + k, v);
   const meta = document.querySelector('meta[name="theme-color"]');

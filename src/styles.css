@@ -411,10 +411,13 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 /* Загрузка входа: всё исчезает, по центру тёмного экрана — плитка логотипа, по контуру бежит огонёк */
 .auth-overlay { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; align-items: center; justify-content: center; animation: overlay-in .35s ease both; }
 @keyframes overlay-in { from { opacity: 0; } }
-.auth-loader { position: relative; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; color: var(--text);
-  border-radius: 22px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 30%, transparent); animation: loader-in .4s .15s both; }
+.auth-loader { position: relative; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; color: var(--text);
+  border-radius: 30px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--text) 30%, transparent); animation: loader-in .4s .15s both; }
 @keyframes loader-in { from { opacity: 0; transform: scale(.85); } }
 .auth-orbit { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .auth-orbit rect { fill: none; stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 7 93; animation: orbit-run 1.4s linear infinite; }
 @keyframes orbit-run { to { stroke-dashoffset: -100; } }
+:root[data-theme="light"] .auth-loader { background: #111113; color: #fff; box-shadow: none; }
+:root[data-theme="light"] .auth-orbit { inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); }
+:root[data-theme="light"] .auth-orbit rect { stroke: #fff; }
 @media (prefers-reduced-motion: reduce) { .auth-overlay, .auth-loader { animation: none; } .auth-orbit rect { animation-duration: 3s; } }

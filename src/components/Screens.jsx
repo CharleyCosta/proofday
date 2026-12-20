@@ -149,8 +149,8 @@ export function Auth() {
       {busy && (
         <div className="auth-overlay" role="status" aria-label="Входим">
           <span className="auth-loader">
-            <svg className="auth-orbit" viewBox="0 0 72 72" aria-hidden="true"><rect x="1" y="1" width="70" height="70" rx="22" pathLength="100" /></svg>
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 18L18 6M9 6h9v9" /></svg>
+            <svg className="auth-orbit" viewBox="0 0 96 96" aria-hidden="true"><rect x="1.5" y="1.5" width="93" height="93" rx="29" pathLength="100" /></svg>
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 18L18 6M9 6h9v9" /></svg>
           </span>
         </div>
       )}
