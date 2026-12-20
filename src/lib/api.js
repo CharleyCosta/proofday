@@ -240,7 +240,7 @@ function demoApi() {
       const u = URL.createObjectURL(blob); urls.set(path, u); return u;
     },
 
-    async react(taskId, kind) { db.likes = db.likes.filter((l) => !(l.task_id === taskId && l.user_id === ME)); if (kind) db.likes.push({ task_id: taskId, user_id: ME, kind }); save(); },
+    async react(taskId, kind) { db.likes = db.likes.filter((l) => !(l.task_id === taskId && l.user_id === ME)); if (kind) db.likes.push({ task_id: taskId, user_id: ME, kind, at: new Date().toISOString() }); save(); },
     async followingIds() { return db.follows.filter((f) => f.follower_id === ME).map((f) => f.followee_id); },
     async follow(otherId, on) { db.follows = db.follows.filter((f) => !(f.follower_id === ME && f.followee_id === otherId)); if (on) db.follows.push({ follower_id: ME, followee_id: otherId }); save(); },
     async followCounts(userId) { return { followers: db.follows.filter((f) => f.followee_id === userId).length, following: db.follows.filter((f) => f.follower_id === userId).length }; },
@@ -254,8 +254,8 @@ function demoApi() {
 
     async activity() {
       return [
-        ...db.likes.filter((l) => l.user_id !== ME && db.tasks.find((t) => t.id === l.task_id)?.user_id === ME).map((l) => ({ at: new Date().toISOString(), who: prof(l.user_id), text: `«${reactionLabel(l.kind)}» — на «${db.tasks.find((t) => t.id === l.task_id).title}»` })),
-        ...db.follows.filter((f) => f.followee_id === ME).map((f) => ({ at: new Date().toISOString(), who: prof(f.follower_id), text: 'подписался(-ась) на тебя' })),
+        ...db.likes.filter((l) => l.user_id !== ME && db.tasks.find((t) => t.id === l.task_id)?.user_id === ME).map((l) => ({ at: l.at || '2026-01-01T12:00:00Z', who: prof(l.user_id), text: `«${reactionLabel(l.kind)}» — на «${db.tasks.find((t) => t.id === l.task_id).title}»` })),
+        ...db.follows.filter((f) => f.followee_id === ME).map((f) => ({ at: f.at || '2026-01-01T12:00:00Z', who: prof(f.follower_id), text: 'подписался(-ась) на тебя' })),
       ];
     },
   };

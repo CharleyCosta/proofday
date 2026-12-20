@@ -4,6 +4,7 @@ import { ago } from '../lib/time.js';
 import { AVATAR_COLORS } from '../themes.js';
 import { Avatar, IEye, IEyeOff } from './Icons.jsx';
 import LogoMark from './LogoMark.jsx';
+import { CHANGELOG, newsUnread, markNewsRead, markHeartSeen, heartSeenAt, fmtDay } from '../lib/changelog.js';
 
 export function Search({ me, followingIds, onToggleFollow, onOpenProfile }) {
   const [q, setQ] = useState('');
@@ -35,21 +36,66 @@ export function Search({ me, followingIds, onToggleFollow, onOpenProfile }) {
   );
 }
 
-export function Activity({ onOpenProfile }) {
+// Значок ProofDay для системных сообщений: наша стрелка в обводке.
+function SysMark() {
+  return (
+    <div className="sys-mark" aria-hidden="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17L17 7M10 7h7v7" /></svg>
+    </div>
+  );
+}
+
+function NewsSheet({ onClose }) {
+  return (
+    <div className="sheet-back" onClick={onClose}>
+      <div className="sheet sheet-scroll" role="dialog" aria-modal="true" aria-label="Что нового" onClick={(e) => e.stopPropagation()}>
+        <div className="h3">Что нового</div>
+        {CHANGELOG.map((n, k) => (
+          <div key={n.id} className="news-item">
+            <div className="news-date">{k === 0 && <span className="news-new">NEW</span>}{fmtDay(n.date)}</div>
+            <div className="news-title">{n.title}</div>
+            <ul className="ex-list">{n.items.map((t) => <li key={t}>{t}</li>)}</ul>
+          </div>
+        ))}
+        <button className="btn btn-accent big full mt12" onClick={onClose}>Понятно</button>
+      </div>
+    </div>
+  );
+}
+
+export function Activity({ onOpenProfile, onSeen }) {
   const [items, setItems] = useState(null);
-  useEffect(() => { api.activity().then(setItems).catch(() => setItems([])); }, []);
+  const [seen] = useState(heartSeenAt);           // что было прочитано ДО этого захода — для точек
+  const [unreadNews, setUnreadNews] = useState(newsUnread);
+  const [openNews, setOpenNews] = useState(false);
+  useEffect(() => { api.activity().then(setItems).catch(() => setItems([])); markHeartSeen(); onSeen?.(); }, []);
+  const news = CHANGELOG[0];
+  const open = () => { setOpenNews(true); markNewsRead(); setUnreadNews(false); };
   return (
     <div className="scroll pad">
       <div className="h1">Активность</div>
+      {news && (
+        <button className="news-pin" onClick={open}>
+          <SysMark />
+          <div className="grow">
+            <div className="small"><b>ProofDay</b> · Что нового</div>
+            <div className="small soft">{news.title}</div>
+            <div className="tiny muted2 mt4">{fmtDay(news.date)} · нажми, чтобы посмотреть</div>
+          </div>
+          {unreadNews && <span className="unread-dot" aria-label="Не прочитано" />}
+        </button>
+      )}
       {!items && <div className="muted pad center">Загружаю…</div>}
-      {items && items.length === 0 && <div className="muted pad center">Здесь появятся поддержки и новые подписчики.</div>}
+      {items && items.length === 0 && <div className="muted pad center">Здесь появятся реакции и новые подписчики.</div>}
       {(items || []).map((a, i) => (
         <div key={i} className="list-row">
           <Avatar profile={a.who} size={40} />
           <div className="grow small"><b>{a.who?.handle}</b> {a.text}</div>
           <div className="tiny muted2">{ago(a.at)}</div>
+          {new Date(a.at).getTime() > seen.at && <span className="unread-dot" aria-label="Новое" />}
         </div>
       ))}
+      {openNews && <NewsSheet onClose={() => setOpenNews(false)} />}
     </div>
   );
 }
