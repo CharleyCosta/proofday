@@ -376,3 +376,4 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 .pulse-lbl { font-size: 14px; line-height: 1.4; color: var(--muted); margin-top: 8px; }
 .pulse-foot { text-align: center; font-size: 13px; color: var(--muted); margin-top: 10px; }
 .auth > .orb { align-self: center; }
+.auth > .logo-mark { align-self: center; margin: 24px 0 -44px; }

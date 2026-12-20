@@ -82,7 +82,7 @@ export function Auth() {
   return (
     <div className="screen center-screen">
       <form className="auth" onSubmit={submit}>
-        <LogoMark size={150} />
+        <LogoMark size={200} />
         <div className="logo big">Proof<span>Day</span></div>
         <div className="muted center">Пока ты настраиваешься — кто-то уже делает.<br />Покажи, что делаешь ты.</div>
         {DEMO && <div className="note-card small">Демо-режим: база ещё не подключена, всё хранится только в этом браузере. Введи любую почту и пароль.</div>}
