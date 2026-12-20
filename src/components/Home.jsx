@@ -156,6 +156,24 @@ const NUDGE_KEY = 'pd-nudge'; // { day, count }
 const NUDGE_DELAYS = [20 * 1000, 60 * 1000, 3 * 60 * 1000];
 const NUDGE_REST_MS = 15 * 60 * 1000;  // только что закрыл задачу — не трогаем
 const readNudge = () => { try { return JSON.parse(localStorage.getItem(NUDGE_KEY)) || {}; } catch { return {}; } };
+// Сигнал на нуле: короткий двойной «дзынь» через Web Audio и вибрация (где телефон её умеет).
+function ring() {
+  try { navigator.vibrate?.([120, 80, 120, 80, 220]); } catch {}
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    [0, 0.22, 0.44].forEach((at, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = i === 2 ? 1320 : 880;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + at);
+      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + at + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 0.18);
+      o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + at); o.stop(ctx.currentTime + at + 0.2);
+    });
+    setTimeout(() => ctx.close(), 1000);
+  } catch {}
+}
 const NOW_IDEAS = ['Помыть посуду', 'Уборка 30 минут', 'Прочитать 5 страниц', 'Прогуляться 20 минут', 'Позвонить маме', 'Разобрать почту', 'Сделать зарядку'];
 function NowSheet({ onStart, onClose }) {
   const [left, setLeft] = useState(5);
@@ -163,7 +181,7 @@ function NowSheet({ onStart, onClose }) {
   useEffect(() => { const t = setInterval(() => setIdea((i) => (i + 1) % NOW_IDEAS.length), 2200); return () => clearInterval(t); }, []);
   const [title, setTitle] = useState('');
   useEffect(() => {
-    if (left <= 0) return;
+    if (left <= 0) { ring(); return; }
     const t = setTimeout(() => setLeft(left - 1), 1000);
     return () => clearTimeout(t);
   }, [left]);
@@ -172,11 +190,12 @@ function NowSheet({ onStart, onClose }) {
     <div className="now-screen" role="dialog" aria-modal="true" aria-labelledby="now-title">
       <div className="now-inner">
         <div id="now-title" className="now-title">Что ты можешь сделать прямо сейчас?</div>
-        {left > 0
-          ? <div className="now-count" aria-live="polite"><div className="now-display"><span key={left} className="now-digits">00:0{left}</span></div></div>
-          : <button className="now-count go" onClick={go}>Поехали</button>}
-        <input className="input now-input" value={title} maxLength={140} onChange={(e) => setTitle(e.target.value)}
-          placeholder={NOW_IDEAS[idea]} aria-label="Что сделаешь" onKeyDown={(e) => e.key === 'Enter' && go()} />
+        <div className={'now-count' + (left === 0 ? ' ring' : '')} aria-live="polite"><div className="now-display"><span key={left} className="now-digits">00:0{left}</span></div></div>
+        <div className="now-field">
+          {!title && <span key={idea} className="now-ph" aria-hidden="true">{NOW_IDEAS[idea]}</span>}
+          <input className="input now-input" value={title} maxLength={140} onChange={(e) => setTitle(e.target.value)}
+          aria-label="Что сделаешь" onKeyDown={(e) => e.key === 'Enter' && go()} />
+        </div>
         <div className="now-btns">
           <button className="btn btn-ghost big" onClick={onClose}>Не сейчас</button>
           <button className="btn btn-accent big" onClick={go}>Беру и делаю</button>

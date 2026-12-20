@@ -331,7 +331,15 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 .now-display::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 46%; background: linear-gradient(to bottom, rgba(255,255,255,0.12), rgba(255,255,255,0)); pointer-events: none; }
 .now-digits { position: relative; font-size: 62px; font-weight: 200; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(255,255,255,0.35); animation: now-tick 1s ease; display: inline-block; }
 .now-count.go { align-items: center; font-size: 26px; font-weight: 500; color: #000; background: linear-gradient(145deg, #FFFFFF, #DCDCE1); border-color: rgba(255,255,255,0.8); }
+.now-field { position: relative; width: 100%; }
 .now-input { width: 100%; text-align: center; }
+.now-ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted2, var(--muted)); font-size: 15px; pointer-events: none; animation: ph-in 0.6s cubic-bezier(.2,.8,.2,1); }
+@keyframes ph-in { from { opacity: 0; transform: translateX(24px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+/* На нуле таймер «звенит»: лёгкая вибрация и свечение */
+.now-count.ring { animation: now-shake 0.5s ease-in-out 3; }
+.now-count.ring .now-digits { text-shadow: 0 0 22px rgba(255,255,255,0.7); }
+@keyframes now-shake { 0%,100% { transform: translateX(0) rotate(0); } 20% { transform: translateX(-4px) rotate(-1deg); } 40% { transform: translateX(4px) rotate(1deg); } 60% { transform: translateX(-3px) rotate(-0.6deg); } 80% { transform: translateX(3px) rotate(0.6deg); } }
+@media (prefers-reduced-motion: reduce) { .now-ph, .now-count.ring { animation: none; } }
 .now-btns { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @keyframes now-tick { from { transform: scale(1.12); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .now-digits { animation: none; } }
