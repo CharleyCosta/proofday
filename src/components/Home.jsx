@@ -158,8 +158,11 @@ const NUDGE_PER_DAY = 3;
 const NUDGE_SNOOZE = [10, 20];         // «Не сейчас»: пауза 10, потом 20 минут
 const NUDGE_REST_MS = 15 * 60 * 1000;  // только что закрыл задачу — не трогаем
 const readNudge = () => { try { return JSON.parse(localStorage.getItem(NUDGE_KEY)) || {}; } catch { return {}; } };
+const NOW_IDEAS = ['Помыть посуду', 'Уборка 30 минут', 'Прочитать 5 страниц', 'Прогуляться 20 минут', 'Позвонить маме', 'Разобрать почту', 'Сделать зарядку'];
 function NowSheet({ onStart, onClose }) {
   const [left, setLeft] = useState(5);
+  const [idea, setIdea] = useState(0);
+  useEffect(() => { const t = setInterval(() => setIdea((i) => (i + 1) % NOW_IDEAS.length), 2200); return () => clearInterval(t); }, []);
   const [title, setTitle] = useState('');
   useEffect(() => {
     if (left <= 0) return;
@@ -170,16 +173,17 @@ function NowSheet({ onStart, onClose }) {
   return (
     <div className="now-screen" role="dialog" aria-modal="true" aria-labelledby="now-title">
       <div className="now-inner">
-        <div id="now-title" className="now-title">Напиши, что можешь сделать прямо сейчас</div>
+        <div id="now-title" className="now-title">Что ты можешь сделать прямо сейчас?</div>
         {left > 0
           ? <div className="now-count" aria-live="polite"><div className="now-display"><span key={left} className="now-digits">00:0{left}</span></div></div>
           : <button className="now-count go" onClick={go}>Поехали</button>}
         <input className="input now-input" value={title} maxLength={140} onChange={(e) => setTitle(e.target.value)}
-          placeholder="Например: помыть посуду" aria-label="Что сделаешь" onKeyDown={(e) => e.key === 'Enter' && go()} />
+          placeholder={NOW_IDEAS[idea]} aria-label="Что сделаешь" onKeyDown={(e) => e.key === 'Enter' && go()} />
         <div className="now-btns">
           <button className="btn btn-ghost big" onClick={onClose}>Не сейчас</button>
-          <button className="btn btn-accent big" onClick={go}>Начать</button>
+          <button className="btn btn-accent big" onClick={go}>Беру и делаю</button>
         </div>
+        <div className="now-foot">Каждый день маленькими шагами. Именно так и приходит успех 🏆</div>
       </div>
     </div>
   );

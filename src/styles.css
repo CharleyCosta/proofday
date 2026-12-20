@@ -335,3 +335,4 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 .now-btns { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @keyframes now-tick { from { transform: scale(1.12); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .now-digits { animation: none; } }
+.now-foot { margin-top: -12px; font-size: 13px; line-height: 1.4; color: var(--muted); }
