@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, DEMO } from './lib/api.js';
 import { THEMES, applyTheme } from './themes.js';
 import { tempoAdvice } from './lib/tempo.js';
-import { IHome, ISearch, IPlus, IHeart, IUser } from './components/Icons.jsx';
+import { IHome, ISearch, IPlus, IHeart, IUser, ISun, IMoon } from './components/Icons.jsx';
 import Home from './components/Home.jsx';
 import Profile from './components/Profile.jsx';
 import Recorder from './components/Recorder.jsx';
@@ -102,10 +102,10 @@ export default function App() {
         <div className="screen">
           {screen.name === 'home' && (
             <header className="top">
-              <div style={{ width: 84 }}>{DEMO && <span className="demo-badge">демо</span>}</div>
+              <div style={{ width: 68 }}>{DEMO && <span className="demo-badge">демо</span>}</div>
               <div className="logo">Proof<span>Day</span></div>
-              <button className="theme-btn" onClick={() => { const k = Object.keys(THEMES); setThemeKey(k[(k.indexOf(themeKey) + 1) % k.length]); }}>
-                <span />{THEMES[themeKey].name}
+              <button className={'theme-switch' + (themeKey === 'light' ? ' is-light' : '')} role="switch" aria-checked={themeKey !== 'light'} aria-label="Тёмная тема" onClick={() => setThemeKey(themeKey === 'light' ? 'glass' : 'light')}>
+                <span className="ts-knob" /><ISun size={16} /><IMoon size={16} />
               </button>
             </header>
           )}

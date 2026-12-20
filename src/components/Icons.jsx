@@ -7,6 +7,8 @@ export const ISearch = (p) => <S {...p}><circle cx="11" cy="11" r="7" /><path d=
 export const IPlus = (p) => <S sw={2.8} {...p}><path d="M12 5v14M5 12h14" /></S>;
 export const IHeart = ({ filled, ...p }) => <S fill={filled ? 'currentColor' : 'none'} sw={2} {...p}><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></S>;
 export const IUser = (p) => <S {...p}><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></S>;
+export const ISun = (p) => <S sw={2} {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></S>;
+export const IMoon = (p) => <S sw={2} {...p}><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></S>;
 export const IPlay = (p) => <svg width={p.size || 14} height={p.size || 14} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>;
 export const ICheck = (p) => <S sw={3.2} {...p}><path d="M5 12l5 5L20 7" /></S>;
 export const IClose = (p) => <S sw={2.4} {...p}><path d="M6 6l12 12M18 6L6 18" /></S>;
