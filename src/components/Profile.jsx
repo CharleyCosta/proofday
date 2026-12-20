@@ -149,6 +149,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
             </div>
           </div>
           <AskToggle />
+          <NudgeToggle />
           <div className="card-flat">
             <div className="tiny strong muted">Тема оформления</div>
             <div className="grid4 gap8 mt10">
@@ -179,6 +180,22 @@ function AskToggle() {
           <div className="tiny muted mt4">Раз в день Темп спросит, как ты спал, и подскажет, какую задачу лучше взять.</div>
         </div>
         <button className={'switch' + (on ? ' on' : '')} role="switch" aria-checked={on} aria-label="Спрашивать о сне и силах" onClick={toggle}><span /></button>
+      </div>
+    </div>
+  );
+}
+
+function NudgeToggle() {
+  const [on, setOn] = useState(() => !localStorage.getItem('pd-nudge-off'));
+  const toggle = () => { const v = !on; setOn(v); v ? localStorage.removeItem('pd-nudge-off') : localStorage.setItem('pd-nudge-off', '1'); };
+  return (
+    <div className="card-flat">
+      <div className="row gap12">
+        <div className="grow">
+          <div className="strong small">Напоминать, когда залипаю</div>
+          <div className="tiny muted mt4">Если листаешь ленту 3 минуты и у тебя нет задачи в процессе, появится окно «Что можешь сделать прямо сейчас?». Не чаще 3 раз в день.</div>
+        </div>
+        <button className={'switch' + (on ? ' on' : '')} role="switch" aria-checked={on} aria-label="Напоминать, когда залипаю" onClick={toggle}><span /></button>
       </div>
     </div>
   );

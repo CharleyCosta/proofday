@@ -150,7 +150,14 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
 
 // «Что можешь сделать прямо сейчас?» — через 20 секунд в ленте, один раз за заход.
 // Правило 5 секунд: 5-4-3-2-1 — и вместо цифры «Поехали». Окно само не исчезает, без упрёков.
-const NOW_KEY = 'pd-now-shown-v2';
+export const NUDGE_OFF_KEY = 'pd-nudge-off'; // настройка «Напоминать, когда залипаю»
+const NUDGE_KEY = 'pd-nudge'; // { first, day, count, snoozeUntil }
+const NUDGE_FIRST_MS = 20 * 1000;      // новичку — через 20 секунд
+const NUDGE_MS = 3 * 60 * 1000;        // дальше — после 3 минут в ленте подряд
+const NUDGE_PER_DAY = 3;
+const NUDGE_SNOOZE = [10, 20];         // «Не сейчас»: пауза 10, потом 20 минут
+const NUDGE_REST_MS = 15 * 60 * 1000;  // только что закрыл задачу — не трогаем
+const readNudge = () => { try { return JSON.parse(localStorage.getItem(NUDGE_KEY)) || {}; } catch { return {}; } };
 function NowSheet({ onStart, onClose }) {
   const [left, setLeft] = useState(5);
   const [title, setTitle] = useState('');
@@ -203,6 +210,7 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
   const [pulse, setPulse] = useState(null);
   const [error, setError] = useState('');
   const [nowAsk, setNowAsk] = useState(false);
+  const [nudgeTick, setNudgeTick] = useState(0);
   const [asking, setAsking] = useState(false);
   const [picking, setPicking] = useState(false);
 
@@ -219,10 +227,32 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
   // Окно «прямо сейчас» ждёт, пока не закроют опрос о сне, и не мешает другим окнам.
   const checkinDue = checkinLoaded && !checkin && !localStorage.getItem(NEVER_KEY) && localStorage.getItem(LATER_KEY) !== today();
   useEffect(() => {
-    if (!checkinLoaded || checkinDue || asking || picking || sessionStorage.getItem(NOW_KEY)) return;
-    const t = setTimeout(() => { sessionStorage.setItem(NOW_KEY, '1'); setNowAsk(true); }, 20000);
-    return () => clearTimeout(t);
-  }, [checkinLoaded, checkinDue, asking, picking]);
+    if (!checkinLoaded || checkinDue || asking || picking || nowAsk || localStorage.getItem(NUDGE_OFF_KEY)) return;
+    const n = readNudge();
+    const count = n.day === today() ? n.count || 0 : 0;
+    if (n.first && count >= NUDGE_PER_DAY) return;
+    const delay = Math.max(n.first ? NUDGE_MS : NUDGE_FIRST_MS, (n.day === today() && n.snoozeUntil || 0) - Date.now());
+    let alive = true;
+    const t = setTimeout(async () => {
+      // Есть задача в процессе — человек работает, не трогаем. Только что закрыл — тоже.
+      try {
+        const mine = await api.userTasks(me.id);
+        const busy = mine.some((x) => !x.done_at && !isStale(x));
+        const rested = mine.some((x) => x.done_at && Date.now() - new Date(x.done_at).getTime() < NUDGE_REST_MS);
+        if (busy || rested) { if (alive) setNudgeTick((k) => k + 1); return; } // проверим снова позже
+      } catch { /* не смогли проверить — всё равно покажем */ }
+      if (!alive) return;
+      localStorage.setItem(NUDGE_KEY, JSON.stringify({ first: true, day: today(), count: count + 1, snoozeUntil: 0 }));
+      setNowAsk(true);
+    }, delay);
+    return () => { alive = false; clearTimeout(t); };
+  }, [checkinLoaded, checkinDue, asking, picking, nowAsk, nudgeTick]);
+  const snoozeNudge = () => {
+    const n = readNudge();
+    const mins = NUDGE_SNOOZE[Math.min(NUDGE_SNOOZE.length - 1, Math.max(0, (n.count || 1) - 1))];
+    localStorage.setItem(NUDGE_KEY, JSON.stringify({ ...n, snoozeUntil: Date.now() + mins * 60000 }));
+    setNowAsk(false);
+  };
   useEffect(() => {
     setError('');
     api.feed({ following: tab === 'following', followingIds }).then(setTasks).catch((e) => setError(e.message));
@@ -258,7 +288,7 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
         </div>
       </div>
       {picking && <StartSheet checkin={checkin} onReset={resetCheckin} onStart={(t) => { setPicking(false); onStart(t); }} onClose={() => setPicking(false)} />}
-      {nowAsk && <NowSheet onStart={(p) => { setNowAsk(false); onStart(p); }} onClose={() => setNowAsk(false)} />}
+      {nowAsk && <NowSheet onStart={(p) => { setNowAsk(false); onStart(p); }} onClose={snoozeNudge} />}
       {asking && <CheckinSheet onSave={saveCheckin} onLater={later} />}
     </>
   );
