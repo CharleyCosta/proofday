@@ -8,8 +8,8 @@ button:disabled { cursor: default; opacity: 0.6; }
 
 .app { height: 100%; max-width: 520px; margin: 0 auto; position: relative; border-left: 1px solid var(--divider); border-right: 1px solid var(--divider); }
 .screen { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
-.center-screen { align-items: center; justify-content: center; padding: 24px; overflow-y: auto; }
-.scroll { flex: 1; overflow-y: auto; min-height: 0; scrollbar-width: none; }
+.center-screen { align-items: center; justify-content: center; padding: 24px; overflow-y: auto; overflow-x: hidden; }
+.scroll { flex: 1; overflow-y: auto; overflow-x: hidden; overscroll-behavior-x: none; min-height: 0; scrollbar-width: none; }
 .scroll::-webkit-scrollbar { display: none; }
 
 /* текст */
@@ -288,7 +288,7 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 .ex-list li { font-size: 14px; line-height: 1.4; color: var(--soft); padding: 10px 14px; border-radius: 16px; background: var(--glass); border: 1px solid var(--glassBorder); }
 .check-row { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
 .check-row input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary); cursor: pointer; }
-.sheet-scroll { max-height: 88vh; overflow-y: auto; }
+.sheet-scroll { max-height: 88vh; overflow-y: auto; overflow-x: hidden; }
 .chip-btn:disabled { opacity: 0.6; cursor: default; }
 /* Реакции словами */
 .reacts { margin-top: 10px; }
