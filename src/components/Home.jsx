@@ -156,9 +156,8 @@ const NUDGE_KEY = 'pd-nudge'; // { day, count }
 const NUDGE_DELAYS = [20 * 1000, 60 * 1000, 3 * 60 * 1000];
 const NUDGE_REST_MS = 15 * 60 * 1000;  // только что закрыл задачу — не трогаем
 const readNudge = () => { try { return JSON.parse(localStorage.getItem(NUDGE_KEY)) || {}; } catch { return {}; } };
-// Сигнал на нуле: короткий двойной «дзынь» через Web Audio и вибрация (где телефон её умеет).
+// Сигнал на нуле: короткий тихий «дзынь» через Web Audio.
 function ring() {
-  try { navigator.vibrate?.([120, 80, 120, 80, 220]); } catch {}
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
