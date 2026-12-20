@@ -387,5 +387,5 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 .news-item { padding: 14px 0; border-bottom: 1px solid var(--glassBorder); }
 .news-item:last-of-type { border-bottom: none; }
 .news-date { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
-.news-new { font-size: 10px; letter-spacing: 0.12em; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--primary); color: var(--onPrimary); }
+.news-new { font-size: 10px; letter-spacing: 0.12em; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #339cff; color: #fff; }
 .news-title { font-size: 15px; font-weight: 500; margin: 6px 0 2px; }
