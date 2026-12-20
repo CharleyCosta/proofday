@@ -210,16 +210,23 @@ function Pulse({ pulse, onStart }) {
   useEffect(() => { const t = setInterval(() => setI((x) => x + 1), 4000); return () => clearInterval(t); }, []);
   const recent = pulse?.recent || [];
   const item = recent.length ? recent[i % recent.length] : null;
+  const live = pulse?.live || 0;
   return (
-    <section className="card">
-      <div className="kicker"><span className="dot glow" />Прямо сейчас</div>
-      <div className="row gap10" style={{ alignItems: 'baseline', marginTop: 8 }}>
-        <div className="big-num">{pulse ? pulse.live : '…'}</div>
-        <div className="strong">{pulse && pulse.live === 0 ? 'Пока никто не начал. Будь первым!' : (plural(pulse?.live || 0, ['человек делает', 'человека делают', 'человек делают']) + ' свои дела, пока ты это читаешь')}</div>
+    <section className="card pulse">
+      <div className="pulse-head">
+        <div className="pulse-title"><span className="dot glow" />Сейчас в деле</div>
+        <div className="pulse-sub">обновляется вживую</div>
       </div>
-      <div className="muted small mt8">сегодня {pulse?.doneToday === 1 ? 'закрыта' : 'закрыли'} <b className="text">{pulse ? pulse.doneToday : '…'}</b> {plural(pulse?.doneToday || 0, ['задача', 'задачи', 'задач'])}</div>
+      <div className="pulse-body">
+        <div className="pulse-num">{pulse ? live.toLocaleString('ru-RU') : '…'}</div>
+        <div className="pulse-lbl">
+          {pulse && live === 0 ? <>Пока никто не начал.<br />Можешь быть первым.</>
+            : <>{plural(live, ['человек сейчас что-то делает', 'человека сейчас что-то делают', 'человек сейчас что-то делают'])}.<br />Ты не один.</>}
+        </div>
+      </div>
       {item && <div className="ticker"><span className="accent">✓</span> Только что: <b>{item.profile?.handle}</b> закрыл(а) «{item.title}»</div>}
-      <button className="btn btn-accent big full mt14" onClick={() => onStart()}>А ты? Начни за 5 секунд</button>
+      <button className="btn btn-accent big full mt14" onClick={() => onStart()}>Начать своё</button>
+      <div className="pulse-foot">Даже 5 минут считаются</div>
     </section>
   );
 }
@@ -277,6 +284,8 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
     api.feed({ following: tab === 'following', followingIds }).then(setTasks).catch((e) => setError(e.message));
     api.pulse().then(setPulse).catch(() => {});
   }, [tab, followingIds, reloadKey]);
+  // «обновляется вживую»: счётчик перечитываем каждые 30 секунд
+  useEffect(() => { const t = setInterval(() => api.pulse().then(setPulse).catch(() => {}), 30000); return () => clearInterval(t); }, []);
 
   const react = (task, kind) => {
     setTasks((ts) => ts.map((t) => t.id === task.id ? { ...t, likes: [...t.likes.filter((l) => l.user_id !== me.id), ...(kind ? [{ user_id: me.id, kind, profile: me }] : [])] } : t));

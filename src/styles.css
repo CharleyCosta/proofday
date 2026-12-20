@@ -365,3 +365,12 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 @keyframes led-soft { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .dot, .dot.glow { animation: none; } }
 .rec-badge .dot { background: var(--live); }
+/* Плашка «Сейчас в деле» — как системный виджет */
+.pulse-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--glassBorder); }
+.pulse-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--text); }
+.pulse-title .dot.glow { top: 0; }
+.pulse-sub { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.pulse-body { text-align: center; }
+.pulse-num { font-size: 56px; font-weight: 200; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.pulse-lbl { font-size: 14px; line-height: 1.4; color: var(--muted); margin-top: 8px; }
+.pulse-foot { text-align: center; font-size: 13px; color: var(--muted); margin-top: 10px; }
