@@ -149,30 +149,30 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
 }
 
 // «Что можешь сделать прямо сейчас?» — через 20 секунд в ленте, один раз за заход.
-// 5 секунд обратного отсчёта: начал печатать — отсчёт останавливается; не тронул — окно тихо закрывается.
+// Правило 5 секунд: 5-4-3-2-1 — и вместо цифры «Поехали». Окно само не исчезает, без упрёков.
 const NOW_KEY = 'pd-now-shown';
 function NowSheet({ onStart, onClose }) {
   const [left, setLeft] = useState(5);
-  const [hold, setHold] = useState(false);
   const [title, setTitle] = useState('');
   useEffect(() => {
-    if (hold) return;
-    if (left <= 0) { onClose(); return; }
+    if (left <= 0) return;
     const t = setTimeout(() => setLeft(left - 1), 1000);
     return () => clearTimeout(t);
-  }, [left, hold]);
+  }, [left]);
   const go = () => onStart(title.trim() ? { title: title.trim() } : undefined);
   return (
-    <div className="sheet-back" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="now-title" onClick={(e) => { e.stopPropagation(); setHold(true); }}>
-        <div className="row between gap12">
-          <div id="now-title" className="h3">Напиши, что можешь сделать прямо сейчас</div>
-          {!hold && <div className="now-count" aria-label={'Осталось ' + left + ' секунд'} key={left}>{left}</div>}
-        </div>
-        <input className="input mt14" value={title} maxLength={140} onFocus={() => setHold(true)} onChange={(e) => { setHold(true); setTitle(e.target.value); }}
+    <div className="now-screen" role="dialog" aria-modal="true" aria-labelledby="now-title">
+      <div className="now-inner">
+        <div id="now-title" className="now-title">Напиши, что можешь сделать прямо сейчас</div>
+        {left > 0
+          ? <div className="now-count" key={left} aria-live="polite">{left}</div>
+          : <button className="now-count go" onClick={go}>Поехали</button>}
+        <input className="input now-input" value={title} maxLength={140} onChange={(e) => setTitle(e.target.value)}
           placeholder="Например: помыть посуду" aria-label="Что сделаешь" onKeyDown={(e) => e.key === 'Enter' && go()} />
-        <button className="btn btn-accent big full mt12" onClick={go}>Начать</button>
-        <button className="btn btn-ghost full mt8" onClick={onClose}>Не сейчас</button>
+        <div className="now-btns">
+          <button className="btn btn-ghost big" onClick={onClose}>Не сейчас</button>
+          <button className="btn btn-accent big" onClick={go}>Начать</button>
+        </div>
       </div>
     </div>
   );
