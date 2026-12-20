@@ -150,7 +150,7 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
 
 // «Что можешь сделать прямо сейчас?» — через 20 секунд в ленте, один раз за заход.
 // Правило 5 секунд: 5-4-3-2-1 — и вместо цифры «Поехали». Окно само не исчезает, без упрёков.
-const NOW_KEY = 'pd-now-shown';
+const NOW_KEY = 'pd-now-shown-v2';
 function NowSheet({ onStart, onClose }) {
   const [left, setLeft] = useState(5);
   const [title, setTitle] = useState('');
