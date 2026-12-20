@@ -4,7 +4,6 @@ import { ago } from '../lib/time.js';
 import { AVATAR_COLORS } from '../themes.js';
 import { Avatar, IEye, IEyeOff } from './Icons.jsx';
 import LogoMark from './LogoMark.jsx';
-import { holdAuth, releaseAuth, afterHold } from '../lib/authHold.js';
 import { CHANGELOG, newsUnread, markNewsRead, markHeartSeen, heartSeenAt, fmtDay } from '../lib/changelog.js';
 
 export function Search({ me, followingIds, onToggleFollow, onOpenProfile }) {
@@ -111,17 +110,15 @@ export function Auth() {
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setMsg('');
-    holdAuth(3000); // анимация загрузки играет минимум 3 секунды
+    await new Promise((r) => setTimeout(r, 3000)); // сначала 3 секунды анимации, потом вход
     try {
       if (mode === 'signup') {
         const r = await api.signUp(email.trim(), password);
-        if (r.needsConfirm) { releaseAuth(); setMsg('Мы отправили письмо со ссылкой. Подтверди почту и войди.'); }
+        if (r.needsConfirm) setMsg('Мы отправили письмо со ссылкой. Подтверди почту и войди.');
       } else {
         await api.signIn(email.trim(), password);
       }
-      await afterHold(); // при успехе ждём, пока доиграет анимация (экран сам сменится)
     } catch (err) {
-      releaseAuth();
       const m = err.message || '';
       setMsg(m.includes('Invalid login') ? 'Неверная почта или пароль.' : m.includes('already registered') ? 'Такая почта уже зарегистрирована — войди.' : m.includes('Password should') ? 'Пароль должен быть не короче 6 символов.' : 'Ошибка: ' + m);
     }

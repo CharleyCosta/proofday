@@ -7,7 +7,6 @@ import Home from './components/Home.jsx';
 import Profile from './components/Profile.jsx';
 import Recorder from './components/Recorder.jsx';
 import { Search, Activity, Auth, Onboarding } from './components/Screens.jsx';
-import { afterHold } from './lib/authHold.js';
 import { CHANGELOG, heartSeenAt } from './lib/changelog.js';
 
 const store = {
@@ -48,7 +47,7 @@ export default function App() {
 
   useEffect(() => {
     api.session().then(setUser);
-    return api.onAuth((u) => { afterHold().then(() => setUser(u)); });
+    return api.onAuth(setUser);
   }, []);
 
   useEffect(() => {
