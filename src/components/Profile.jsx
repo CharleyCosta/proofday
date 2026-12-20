@@ -152,7 +152,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
           <NudgeToggle />
           <div className="card-flat">
             <div className="tiny strong muted">Тема оформления</div>
-            <div className="grid4 gap8 mt10">
+            <div className="grid2 gap8 mt10">
               {Object.entries(THEMES).map(([k, t]) => (
                 <button key={k} className="theme-tile" aria-label={'Тема ' + t.name} style={{ background: t.bg, borderColor: k === themeKey ? 'var(--accent)' : t.border, color: t.text }} onClick={() => setTheme(k)}>
                   <span style={{ background: t.accent }} />{t.name}

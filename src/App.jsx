@@ -25,7 +25,7 @@ export default function App() {
   const [checkinLoaded, setCheckinLoaded] = useState(false);
   // Счётчик на сердечке: новые обновления платформы + реакции/подписки с прошлого захода в «Активность».
   const [heartCount, setHeartCount] = useState(0);
-  const [themeKey, setThemeKey] = useState(store.get('pd-theme-v2', 'glass'));
+  const [themeKey, setThemeKey] = useState(() => { const k = store.get('pd-theme-v2', 'glass'); return THEMES[k] ? k : 'glass'; });
   useEffect(() => {
     if (!me) return;
     const check = () => {
