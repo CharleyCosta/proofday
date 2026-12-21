@@ -110,7 +110,7 @@ export function Auth() {
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setMsg('');
-    await new Promise((r) => setTimeout(r, 3000)); // сначала 3 секунды анимации, потом вход
+    await new Promise((r) => setTimeout(r, 2000)); // сначала 2 секунды анимации, потом вход
     try {
       if (mode === 'signup') {
         const r = await api.signUp(email.trim(), password);
@@ -147,12 +147,7 @@ export function Auth() {
         </button>
       </form>
       {busy && (
-        <div className="auth-overlay" role="status" aria-label="Входим">
-          <span className="auth-loader">
-            <svg className="auth-orbit" viewBox="0 0 96 96" aria-hidden="true"><rect x="1.5" y="1.5" width="93" height="93" rx="28.5" pathLength="100" /></svg>
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 18L18 6M9 6h9v9" /></svg>
-          </span>
-        </div>
+        <AuthLoader label="Входим" />
       )}
     </div>
   );
@@ -194,6 +189,18 @@ export function Onboarding({ onSaved, onSignOut }) {
         {msg && <div className="error">{msg}</div>}
         <button type="button" className="link-btn" onClick={onSignOut}>Выйти</button>
       </form>
+    </div>
+  );
+}
+
+// Загрузка «плитка со стрелкой + огонёк по контуру»: при входе в аккаунт и перед камерой.
+export function AuthLoader({ label, className = '' }) {
+  return (
+    <div className={'auth-overlay ' + className} role="status" aria-label={label}>
+      <span className="auth-loader">
+        <svg className="auth-orbit" viewBox="0 0 96 96" aria-hidden="true"><rect x="1.5" y="1.5" width="93" height="93" rx="28.5" pathLength="100" /></svg>
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 18L18 6M9 6h9v9" /></svg>
+      </span>
     </div>
   );
 }

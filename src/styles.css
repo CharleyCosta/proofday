@@ -486,8 +486,6 @@ html, body { overflow-x: clip; }
 .cf-focus { position: fixed; width: 72px; height: 72px; margin: -36px 0 0 -36px; border: 1.5px solid #fff; border-radius: 4px; pointer-events: none; z-index: 3; animation: cf-focus 1.2s ease forwards; }
 @keyframes cf-focus { 0% { transform: scale(1.4); opacity: 0; } 15% { transform: scale(1); opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
 .now-sub { margin-top: 10px; font-size: 16px; line-height: 1.45; color: var(--muted); }
-/* Короткая загрузка перед камерой: знак + огонёк по контуру (как при входе) */
-.launch { position: fixed; inset: 0; z-index: 60; background: #000; color: #F2F3F5; display: flex; align-items: center; justify-content: center; animation: launch-out 0.2s ease 0.9s forwards; pointer-events: none; }
-.ls-orbit { stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 7 93; animation: ls-run 0.9s linear forwards; filter: drop-shadow(0 0 6px rgba(255,255,255,0.6)); }
-@keyframes ls-run { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+/* Загрузка перед камерой — та же, что при входе; один круг огонька и плавное исчезновение */
+.auth-overlay.launch { z-index: 60; pointer-events: none; animation: overlay-in .2s ease both, launch-out .2s ease 1.4s forwards; }
 @keyframes launch-out { to { opacity: 0; } }
