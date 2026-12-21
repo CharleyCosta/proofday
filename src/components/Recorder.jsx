@@ -81,6 +81,7 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
         // ждём первый настоящий кадр, иначе снимок получится пустым
         for (let i = 0; i < 100 && !v.videoWidth && !cancelled; i++) await new Promise((r) => setTimeout(r, 30));
         if (cancelled) return;
+        look.current.mirror = facing === 'user';
         stopDraw = startCompositor(v, canvasRef.current, look.current);
         look.current.zoom = 1; setZoom(1);
         look.current.exposure = 0; setExposure(0);

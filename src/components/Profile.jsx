@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api.js';
 import { dayKey, isStale, plural } from '../lib/time.js';
-import { THEMES, AVATAR_COLORS } from '../themes.js';
+import { AVATAR_COLORS } from '../themes.js';
 import { Avatar, IBack } from './Icons.jsx';
 import Post from './Post.jsx';
 
@@ -33,7 +33,7 @@ function stats(tasks) {
 
 const HEAT = ['var(--divider)', 'color-mix(in srgb, var(--accent) 35%, var(--surface))', 'color-mix(in srgb, var(--accent) 65%, var(--surface))', 'var(--accent)'];
 
-export default function Profile({ userId, me, isFollowing, onToggleFollow, onBack, onFinish, onOpenProfile, onStart, showDur, setShowDur, themeKey, setTheme, onProfileSaved, onSignOut, reloadKey }) {
+export default function Profile({ userId, me, isFollowing, onToggleFollow, onBack, onFinish, onOpenProfile, onStart, showDur, onProfileSaved, onSignOut, reloadKey }) {
   const isMe = userId === me.id;
   const [profile, setProfile] = useState(isMe ? me : null);
   const [tasks, setTasks] = useState(null);
@@ -139,64 +139,10 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
 
       {isMe && (
         <div className="pad col gap12">
-          <div className="card-flat">
-            <div className="row gap12">
-              <div className="grow">
-                <div className="strong small">Показывать, сколько заняла задача</div>
-                <div className="tiny muted mt4">Выключено по умолчанию: никаких таймеров и гонки со временем. Включи, если хочешь учиться чувствовать время.</div>
-              </div>
-              <button className={'switch' + (showDur ? ' on' : '')} role="switch" aria-checked={showDur} aria-label="Показывать длительность" onClick={() => setShowDur(!showDur)}><span /></button>
-            </div>
-          </div>
-          <AskToggle />
-          <NudgeToggle />
-          <div className="card-flat">
-            <div className="tiny strong muted">Тема оформления</div>
-            <div className="grid2 gap8 mt10">
-              {Object.entries(THEMES).map(([k, t]) => (
-                <button key={k} className="theme-tile" aria-label={'Тема ' + t.name} style={{ background: t.bg, borderColor: k === themeKey ? 'var(--accent)' : t.border, color: t.text }} onClick={() => setTheme(k)}>
-                  <span style={{ background: t.accent }} />{t.name}
-                </button>
-              ))}
-            </div>
-          </div>
           <div className="tiny muted2 center">Темп — поддержка, а не медицинский совет. При проблемах со сном или самочувствием обратись к врачу.</div>
           <button className="btn btn-ghost" onClick={onSignOut}>Выйти из аккаунта</button>
         </div>
       )}
-    </div>
-  );
-}
-
-// «Спрашивать о сне и силах» — обратная сторона галочки «Больше не спрашивать» в окне.
-function AskToggle() {
-  const [on, setOn] = useState(() => !localStorage.getItem('pd-checkin-never'));
-  const toggle = () => { const v = !on; setOn(v); v ? localStorage.removeItem('pd-checkin-never') : localStorage.setItem('pd-checkin-never', '1'); };
-  return (
-    <div className="card-flat">
-      <div className="row gap12">
-        <div className="grow">
-          <div className="strong small">Спрашивать о сне и силах</div>
-          <div className="tiny muted mt4">Раз в день Темп спросит, как ты спал, и подскажет, какую задачу лучше взять.</div>
-        </div>
-        <button className={'switch' + (on ? ' on' : '')} role="switch" aria-checked={on} aria-label="Спрашивать о сне и силах" onClick={toggle}><span /></button>
-      </div>
-    </div>
-  );
-}
-
-function NudgeToggle() {
-  const [on, setOn] = useState(() => !localStorage.getItem('pd-nudge-off'));
-  const toggle = () => { const v = !on; setOn(v); v ? localStorage.removeItem('pd-nudge-off') : localStorage.setItem('pd-nudge-off', '1'); };
-  return (
-    <div className="card-flat">
-      <div className="row gap12">
-        <div className="grow">
-          <div className="strong small">Напоминать, когда залипаю</div>
-          <div className="tiny muted mt4">Если листаешь ленту и у тебя нет задачи в процессе, появится окно «Что ты можешь сделать прямо сейчас?». Не чаще 3 раз в день.</div>
-        </div>
-        <button className={'switch' + (on ? ' on' : '')} role="switch" aria-checked={on} aria-label="Напоминать, когда залипаю" onClick={toggle}><span /></button>
-      </div>
     </div>
   );
 }

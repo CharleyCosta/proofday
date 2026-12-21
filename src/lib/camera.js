@@ -29,16 +29,20 @@ export async function openCamera(facing = 'environment') {
 // look = { zoom, bw } — читается каждый кадр: цифровой зум (обрезка по центру) и чёрно-белый режим.
 export function startCompositor(video, canvas, look = { zoom: 1, bw: false }) {
   const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
   let raf = 0;
   const draw = () => {
     const vw = video.videoWidth, vh = video.videoHeight;
     if (vw && vh) {
-      const scale = Math.min(1, 720 / Math.max(vw, vh));
+      const scale = Math.min(1, 1280 / Math.max(vw, vh)); // до 720p: 720×1280 на телефоне
       const w = Math.round(vw * scale), h = Math.round(vh * scale);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       const z = Math.max(1, look.zoom || 1);
       const sw = vw / z, sh = vh / z;
+      // Фронтальная камера — как зеркало: поднял правую руку — на экране поднялась правая. Дата и время пишутся уже без зеркала.
+      if (look.mirror) { ctx.save(); ctx.translate(w, 0); ctx.scale(-1, 1); }
       ctx.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, w, h);
+      if (look.mirror) ctx.restore();
       // Экспозиция (цифровая, если камера не умеет сама): -1…+1, «осветлить» = screen, «затемнить» = multiply. Работает и в Safari.
       const ex = look.exposure || 0;
       if (ex) {
@@ -114,7 +118,7 @@ export function focusAt(stream, x, y) {
 
 export function record(canvas, fallbackStream, format, onTick) {
   const stream = canvas.captureStream ? canvas.captureStream(30) : fallbackStream;
-  const rec = new MediaRecorder(stream, format.mime ? { mimeType: format.mime, videoBitsPerSecond: 1_500_000 } : undefined);
+  const rec = new MediaRecorder(stream, format.mime ? { mimeType: format.mime, videoBitsPerSecond: 4_000_000 } : undefined);
   const chunks = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   let sec = 0;

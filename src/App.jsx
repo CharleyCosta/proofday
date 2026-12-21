@@ -119,7 +119,7 @@ export default function App() {
           {screen.name === 'profile' && (
             <Profile key={screen.id} userId={screen.id} me={me} isFollowing={followingIds.includes(screen.id)} onToggleFollow={toggleFollow}
               onBack={back} onFinish={finishTask} onStart={startTask} onOpenProfile={(id) => id !== screen.id && go({ name: 'profile', id })}
-              showDur={showDur} setShowDur={setShowDur} themeKey={themeKey} setTheme={setThemeKey} onProfileSaved={setMe}
+              showDur={showDur} onProfileSaved={setMe}
               onSignOut={() => api.signOut()} reloadKey={reloadKey} />
           )}
           <nav className="nav">
