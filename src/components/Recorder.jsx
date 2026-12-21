@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
-import { openCamera, pickFormat, record, snapshot, startCompositor, applyZoom, MIN_SEC, MAX_SEC, HONESTY_QUOTES } from '../lib/camera.js';
+import { openCamera, pickFormat, record, snapshot, startCompositor, applyZoom, applyExposure, focusAt, MIN_SEC, MAX_SEC, HONESTY_QUOTES } from '../lib/camera.js';
 import { WEIGHTS, FEELS, FEEL_HINT, weightHint } from '../lib/tempo.js';
-import { IClose, IFlip, TempoFace } from './Icons.jsx';
+import { IClose, IFlip, ISun, TempoFace } from './Icons.jsx';
 
 // mode: 'start' — новая задача; 'proof' — пруф для задачи task.
 const MEDIA_KEY = 'pd-media';
@@ -17,7 +17,11 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
   const [facing, setFacing] = useState('environment');
   const [zoom, setZoom] = useState(1);
   const [bw, setBw] = useState(() => localStorage.getItem(BW_KEY) === '1');
-  const look = useRef({ zoom: 1, bw });
+  const look = useRef({ zoom: 1, bw, exposure: 0 });
+  const [exposure, setExposure] = useState(0);
+  const [expOpen, setExpOpen] = useState(false);
+  const [focus, setFocus] = useState(null); // { x, y, k } — квадратик фокуса на экране
+  const chooseExposure = (e) => { setExposure(e); applyExposure(streamRef.current, look.current, e); };
   const pinch = useRef(null);
   const chooseZoom = (z) => { setZoom(z); applyZoom(streamRef.current, look.current, z); };
   const toggleBw = () => { const v = !bw; setBw(v); look.current.bw = v; v ? localStorage.setItem(BW_KEY, '1') : localStorage.removeItem(BW_KEY); };
@@ -30,6 +34,19 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
     if (z !== zoom) chooseZoom(z);
   };
   const onTouchEnd = () => { pinch.current = null; };
+  // Тап по пустому месту кадра — фокус в эту точку (где браузер это умеет).
+  const onTapFrame = (e) => {
+    if (expOpen) { setExpOpen(false); return; }
+    const c = canvasRef.current; if (!c || !c.width) return;
+    const r = c.getBoundingClientRect();
+    const k = Math.min(r.width / c.width, r.height / c.height);
+    const dw = c.width * k, dh = c.height * k, ox = r.left + (r.width - dw) / 2, oy = r.top + (r.height - dh) / 2;
+    const nx = (e.clientX - ox) / dw, ny = (e.clientY - oy) / dh;
+    if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+    const z = look.current.zoom || 1;
+    if (focusAt(streamRef.current, 0.5 + (nx - 0.5) / z, 0.5 + (ny - 0.5) / z)) setFocus({ x: e.clientX, y: e.clientY, k: Date.now() });
+  };
+  useEffect(() => { if (!focus) return; const t = setTimeout(() => setFocus(null), 1200); return () => clearTimeout(t); }, [focus]);
   const [camError, setCamError] = useState('');
   const [camReady, setCamReady] = useState(false);
   const [phase, setPhase] = useState('idle'); // idle | recording | review | saving
@@ -66,6 +83,7 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
         if (cancelled) return;
         stopDraw = startCompositor(v, canvasRef.current, look.current);
         look.current.zoom = 1; setZoom(1);
+        look.current.exposure = 0; setExposure(0);
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         if (cancelled) return;
         setCamReady(true);
@@ -114,76 +132,88 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
   const canStop = sec >= MIN_SEC;
   const hint = !proof && weightHint(recWeight, weight);
   const what = photo ? 'Сфотографируй' : 'Сними на 2–5 секунд';
-  const rule = proof
-    ? `${what}, как стало: готовый результат. Без пруфа галочку поставить нельзя.`
-    : `${what}, с чего начинаешь: пустой лист, гора посуды, кроссовки у двери. В конце снимешь, как стало. Лицо не нужно — дату и время приложение поставит само.`;
   const [qHead, qBody] = HONESTY_QUOTES[quoteIdx];
+
+  const camOn = phase === 'idle' || phase === 'recording';
+  const short = proof ? `${what}, как стало: готовый результат.` : `${what}, с чего начинаешь: пустой лист, гора посуды, кроссовки у двери.`;
+  const zoomPill = [1, 2, 3].reduce((a, n) => (Math.abs(n - zoom) < Math.abs(a - zoom) ? n : a), 1);
+  const fmt = (v) => (v > 0 ? '+' : '') + v.toFixed(1);
 
   return (
     <div className="screen">
+      {!camOn && (
       <div className="rec-head">
         <button className="icon-btn" onClick={onClose} aria-label="Закрыть"><IClose size={18} /></button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="h3">{proof ? 'Пруф' : 'Новая задача'}</div>
           <div className="muted small">{proof ? task.title : 'Сначала покажи, как всё выглядит сейчас'}</div>
         </div>
-        {phase === 'idle' && !camError && (
-          <button className="icon-btn" onClick={() => setFacing(facing === 'environment' ? 'user' : 'environment')} aria-label="Сменить камеру"><IFlip size={18} /></button>
-        )}
       </div>
+      )}
       <div className="scroll pad col gap14">
-        <div className="viewfinder" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+        <div className={'viewfinder' + (camOn ? ' cam-full' : '')} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
+          onClick={camOn ? (e) => { if (e.target === e.currentTarget || e.target === canvasRef.current) onTapFrame(e); } : undefined}>
           <video ref={videoRef} muted playsInline className="hidden-video" />
           <canvas ref={canvasRef} className="vf-media" style={{ display: clip ? 'none' : 'block' }} />
           {clip && (clip.type.startsWith('image/')
             ? <img src={clipUrl} className="vf-media" alt="Снятое фото" />
             : <video src={clipUrl} className="vf-media" autoPlay loop muted playsInline controls />)}
-          {phase === 'idle' && !camError && (
-            <div className="vf-quote" aria-live="polite">
-              <div className="vf-quote-head">{qHead}</div>
-              <div className="vf-quote-body">{qBody}</div>
-            </div>
-          )}
-          {zoom > 1 && (phase === 'idle' || phase === 'recording') && <div className="vf-zoom-badge">{zoom.toFixed(1)}×</div>}
-          {phase === 'recording' && <div className="rec-badge"><span className="dot" />REC {sec}с / {MAX_SEC}с</div>}
           {camError && <div className="vf-error">{camError}</div>}
+          {camOn && (
+            <>
+              <div className="cf-top">
+                <button className="cf-btn" onClick={onClose} aria-label="Закрыть"><IClose size={18} /></button>
+                {phase === 'recording'
+                  ? <div className="cf-rec"><span className="dot" />REC {sec}с / {MAX_SEC}с</div>
+                  : camReady && !camError && (
+                    <div className="cf-tools">
+                      <button className={'cf-btn cf-txt' + (bw ? ' on' : '')} onClick={toggleBw} aria-pressed={bw} aria-label="Чёрно-белый">Ч/Б</button>
+                      <button className={'cf-btn' + (expOpen ? ' on' : '')} onClick={() => setExpOpen(!expOpen)} aria-pressed={expOpen} aria-label="Экспозиция"><ISun size={20} /></button>
+                    </div>
+                  )}
+              </div>
+              {phase === 'idle' && !camError && (
+                <div className="cf-quote" aria-live="polite">
+                  <div className="vf-quote-head">{qHead}</div>
+                  <div className="vf-quote-body">{qBody}</div>
+                </div>
+              )}
+              {expOpen && phase === 'idle' && <ExposureSlider value={exposure} onChange={chooseExposure} label={fmt(exposure)} />}
+              {focus && <div key={focus.k} className="cf-focus" style={{ left: focus.x, top: focus.y }} />}
+              {!camReady && !camError && <div className="cf-wait">Включаю камеру…</div>}
+              <div className="cf-bottom">
+                {phase === 'idle' && !camError && <div className="cf-rule">{short}</div>}
+                {camReady && !camError && (
+                  <div className="cf-pills" role="group" aria-label="Зум">
+                    {[1, 2, 3].map((n) => (
+                      <button key={n} className={'cf-pill' + (zoomPill === n ? ' on' : '')} onClick={() => chooseZoom(n)}>
+                        {zoomPill === n && zoom !== n ? zoom.toFixed(1) : n}×
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {phase === 'idle' && format.current && !camError && (
+                  <div className="cf-modes" role="tablist" aria-label="Что снимать">
+                    <button role="tab" aria-selected={!photo} className={!photo ? 'on' : ''} onClick={() => chooseMedia('video')}>ВИДЕО</button>
+                    <button role="tab" aria-selected={photo} className={photo ? 'on' : ''} onClick={() => chooseMedia('photo')}>ФОТО</button>
+                  </div>
+                )}
+                <div className="cf-row">
+                  <div className="cf-side" />
+                  {phase === 'recording'
+                    ? <button className="cf-shutter rec" onClick={stop} style={{ opacity: canStop ? 1 : 0.5 }} aria-label={canStop ? 'Остановить' : 'Минимум 2 секунды'}><i /></button>
+                    : <button className={'cf-shutter' + (photo ? ' photo' : '')} onClick={photo ? shoot : start} disabled={!camReady || !!camError} aria-label={photo ? 'Сделать фото' : 'Записать 2–5 секунд'}><i /></button>}
+                  <div className="cf-side">
+                    {phase === 'idle' && camReady && !camError && (
+                      <button className="cf-btn" onClick={() => setFacing(facing === 'environment' ? 'user' : 'environment')} aria-label="Сменить камеру"><IFlip size={20} /></button>
+                    )}
+                  </div>
+                </div>
+                {error && <div className="cf-error">{error}</div>}
+              </div>
+            </>
+          )}
         </div>
-        {(phase === 'idle' || phase === 'recording') && camReady && !camError && (
-          <div className="cam-tools">
-            {phase === 'idle' && (
-              <div className="seg cam-filter" role="tablist" aria-label="Цвет">
-                <button role="tab" aria-selected={!bw} className={'seg-btn' + (!bw ? ' on' : '')} onClick={() => bw && toggleBw()}>Цвет</button>
-                <button role="tab" aria-selected={bw} className={'seg-btn' + (bw ? ' on' : '')} onClick={() => !bw && toggleBw()}>Ч/Б</button>
-              </div>
-            )}
-            <label className="zoom-row">
-              <span className="tiny muted">1×</span>
-              <input type="range" className="zoom-slider" min="1" max="3" step="0.1" value={zoom}
-                onChange={(e) => chooseZoom(Number(e.target.value))} aria-label="Зум" />
-              <span className="tiny muted">3×</span>
-            </label>
-          </div>
-        )}
-        <div className="note-card">{rule}</div>
-
-        {phase === 'idle' && !camError && (
-          <>
-            {format.current && (
-              <div className="seg" role="tablist" aria-label="Что снимать">
-                <button role="tab" aria-selected={!photo} className={'seg-btn' + (!photo ? ' on' : '')} onClick={() => chooseMedia('video')}>Видео</button>
-                <button role="tab" aria-selected={photo} className={'seg-btn' + (photo ? ' on' : '')} onClick={() => chooseMedia('photo')}>Фото</button>
-              </div>
-            )}
-            {photo
-              ? <button className="btn btn-live big" onClick={shoot} disabled={!camReady}>{camReady ? 'Сделать фото' : 'Включаю камеру…'}</button>
-              : <button className="btn btn-live big" onClick={start} disabled={!camReady}>{camReady ? 'Записать 2–5 секунд' : 'Включаю камеру…'}</button>}
-          </>
-        )}
-        {phase === 'recording' && (
-          <button className="btn btn-live-outline big" onClick={stop} style={{ opacity: canStop ? 1 : 0.5 }}>
-            {canStop ? 'Готово, остановить' : 'Минимум 2 секунды…'}
-          </button>
-        )}
 
         {(phase === 'review' || phase === 'saving') && !proof && (
           <div className="col gap10">
@@ -227,8 +257,30 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
             </button>
           </div>
         )}
-        {error && <div className="error">{error}</div>}
+        {error && !camOn && <div className="error">{error}</div>}
       </div>
+    </div>
+  );
+}
+
+// Вертикальный ползунок экспозиции: тянешь вверх — светлее, вниз — темнее. Тап по числу — сброс.
+function ExposureSlider({ value, onChange, label }) {
+  const track = useRef(null);
+  const set = (e) => {
+    const r = track.current.getBoundingClientRect();
+    const v = Math.max(-1, Math.min(1, 1 - 2 * (e.clientY - r.top) / r.height));
+    onChange(Math.round(v * 10) / 10);
+  };
+  return (
+    <div className="cf-exp" onClick={(e) => e.stopPropagation()}>
+      <ISun size={18} />
+      <div className="cf-exp-track" ref={track} role="slider" aria-label="Экспозиция" aria-valuemin={-1} aria-valuemax={1} aria-valuenow={value}
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); set(e); }}
+        onPointerMove={(e) => { if (e.buttons || e.pointerType === 'touch') set(e); }}>
+        <div className="cf-exp-line" />
+        <div className="cf-exp-thumb" style={{ top: `${(1 - value) * 50}%` }} />
+      </div>
+      <button className="cf-exp-val" onClick={() => onChange(0)}>{label}</button>
     </div>
   );
 }

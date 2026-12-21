@@ -452,3 +452,36 @@ html, body { overflow-x: clip; }
 .start-inner .btn-accent:disabled { opacity: 1; }
 .start-close { background: transparent; border: 1px solid var(--border2); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .start-input:focus + .start-ph .start-caret { display: none; }
+/* Камера на весь экран */
+.viewfinder.cam-full { position: fixed; inset: 0; z-index: 40; border-radius: 0; border: none; aspect-ratio: auto; background: #000; touch-action: none; color: #F2F3F5; }
+.cf-top { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; z-index: 2; }
+.cf-tools { display: flex; gap: 10px; }
+.cf-btn { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0; color: #F2F3F5; background: rgba(0,0,0,0.38); border: 1px solid rgba(255,255,255,0.14); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.cf-btn.on { background: #F2F3F5; color: #111113; border-color: transparent; }
+.cf-txt { font-size: 14px; font-weight: 500; }
+.cf-rec { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: rgba(0,0,0,0.5); color: #FF8A80; font-size: 13px; font-weight: 600; }
+.cf-quote { position: absolute; top: calc(68px + env(safe-area-inset-top)); left: 16px; right: 16px; padding: 12px 14px; border-radius: 16px; background: rgba(0,0,0,0.4); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); pointer-events: none; z-index: 1; }
+.cf-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; opacity: 0.7; pointer-events: none; }
+.cf-bottom { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 20px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 14px; background: linear-gradient(to top, rgba(0,0,0,0.55), rgba(0,0,0,0)); z-index: 2; }
+.cf-rule { font-size: 12px; line-height: 1.4; opacity: 0.85; text-align: center; max-width: 320px; }
+.cf-pills { display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: rgba(0,0,0,0.38); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.cf-pill { min-width: 36px; height: 32px; padding: 0 10px; border-radius: 999px; border: none; background: transparent; color: #F2F3F5; font-size: 13px; font-weight: 500; }
+.cf-pill.on { background: rgba(255,255,255,0.92); color: #111113; }
+.cf-modes { display: flex; gap: 22px; }
+.cf-modes button { background: none; border: none; padding: 4px 0; color: #F2F3F5; opacity: 0.55; font-size: 14px; font-weight: 500; letter-spacing: 0.02em; }
+.cf-modes button.on { opacity: 1; }
+.cf-row { width: 100%; display: flex; align-items: center; justify-content: space-between; }
+.cf-side { width: 44px; display: flex; justify-content: center; }
+.cf-shutter { width: 76px; height: 76px; border-radius: 50%; border: 4px solid #fff; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center; }
+.cf-shutter i { width: 60px; height: 60px; border-radius: 50%; background: #ff453a; transition: all 0.2s ease; }
+.cf-shutter.photo i { background: #fff; }
+.cf-shutter.rec i { width: 30px; height: 30px; border-radius: 8px; }
+.cf-shutter:disabled { opacity: 0.5; }
+.cf-error { font-size: 13px; color: #FF8A80; text-align: center; }
+.cf-exp { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); width: 44px; height: 200px; padding: 12px 0 8px; border-radius: 22px; display: flex; flex-direction: column; align-items: center; background: rgba(0,0,0,0.38); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); z-index: 3; }
+.cf-exp-track { position: relative; flex: 1; width: 44px; margin: 8px 0; touch-action: none; }
+.cf-exp-line { position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; border-radius: 3px; background: rgba(255,255,255,0.3); }
+.cf-exp-thumb { position: absolute; left: 50%; width: 21px; height: 21px; margin: -10.5px 0 0 -10.5px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+.cf-exp-val { background: none; border: none; color: #F2F3F5; font-size: 11px; padding: 2px 0; }
+.cf-focus { position: fixed; width: 72px; height: 72px; margin: -36px 0 0 -36px; border: 1.5px solid #fff; border-radius: 4px; pointer-events: none; z-index: 3; animation: cf-focus 1.2s ease forwards; }
+@keyframes cf-focus { 0% { transform: scale(1.4); opacity: 0; } 15% { transform: scale(1); opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }

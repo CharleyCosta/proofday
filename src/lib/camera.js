@@ -39,6 +39,15 @@ export function startCompositor(video, canvas, look = { zoom: 1, bw: false }) {
       const z = Math.max(1, look.zoom || 1);
       const sw = vw / z, sh = vh / z;
       ctx.drawImage(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, 0, 0, w, h);
+      // Экспозиция (цифровая, если камера не умеет сама): -1…+1, «осветлить» = screen, «затемнить» = multiply. Работает и в Safari.
+      const ex = look.exposure || 0;
+      if (ex) {
+        const g = ex > 0 ? Math.round(255 * ex * 0.45) : Math.round(255 * (1 + ex * 0.6));
+        ctx.globalCompositeOperation = ex > 0 ? 'screen' : 'multiply';
+        ctx.fillStyle = `rgb(${g},${g},${g})`;
+        ctx.fillRect(0, 0, w, h);
+        ctx.globalCompositeOperation = 'source-over';
+      }
       if (look.bw) {
         // «saturation» с серым цветом убирает цвет и оставляет яркость — работает и в Safari
         ctx.globalCompositeOperation = 'saturation';
@@ -75,6 +84,32 @@ export function applyZoom(stream, look, z) {
   } else {
     look.zoom = z;
   }
+}
+
+// Экспозиция: где камера умеет (многие Android) — настоящая коррекция, иначе (iPhone) — цифровая яркость.
+export function applyExposure(stream, look, e) {
+  const track = stream?.getVideoTracks?.()[0];
+  const caps = track?.getCapabilities?.().exposureCompensation;
+  if (caps && caps.max > caps.min) {
+    const v = e >= 0 ? e * caps.max : -e * caps.min;
+    look.exposure = 0;
+    track.applyConstraints({ advanced: [{ exposureCompensation: v }] }).catch(() => { look.exposure = e; });
+  } else {
+    look.exposure = e;
+  }
+}
+
+// Фокус по тапу: x, y — доли кадра (0…1). Браузер на iPhone так не умеет — тогда false, камера фокусируется сама.
+export function focusAt(stream, x, y) {
+  const track = stream?.getVideoTracks?.()[0];
+  const sup = navigator.mediaDevices?.getSupportedConstraints?.() || {};
+  if (!track || !sup.pointsOfInterest) return false;
+  const modes = track.getCapabilities?.().focusMode || [];
+  const adv = { pointsOfInterest: [{ x, y }] };
+  if (modes.includes('single-shot')) adv.focusMode = 'single-shot';
+  else if (modes.includes('continuous')) adv.focusMode = 'continuous';
+  track.applyConstraints({ advanced: [adv] }).catch(() => {});
+  return true;
 }
 
 export function record(canvas, fallbackStream, format, onTick) {
