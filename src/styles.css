@@ -425,12 +425,15 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 .input, textarea, select { font-size: 16px; }
 html, body { overflow-x: clip; }
 
-/* Смахивание дела влево — под ним «Удалить» */
-.swipe { position: relative; overflow: hidden; margin-top: 4px; }
+/* Смахивание дела влево, как в Telegram: дальше порога и отпустил — удалено */
+.swipe { position: relative; overflow: hidden; margin-top: 4px; transition: max-height .25s ease .15s, opacity .2s ease .15s; max-height: 200px; }
+.swipe.gone { max-height: 0; opacity: 0; }
 .swipe .backlog-row { margin-top: 0; background: var(--card, var(--bg)); }
-.swipe-content { position: relative; z-index: 1; touch-action: pan-y; transition: transform .28s cubic-bezier(.3,1.1,.5,1); background: inherit; }
+.swipe-content { position: relative; z-index: 1; touch-action: pan-y; transition: transform .3s cubic-bezier(.3,1.1,.5,1); background: inherit; }
 .swipe-content.dragging { transition: none; }
-.swipe-del { position: absolute; top: 1px; right: 0; bottom: 0; width: 88px; border: none; background: #ff453a; color: #fff; font-size: 14px; font-weight: 500; border-radius: 12px; }
+.swipe-bg { position: absolute; inset: 1px 0 0 0; border-radius: 12px; background: #ff453a; color: #fff; display: flex; align-items: center; justify-content: flex-end; padding-right: 18px; font-size: 14px; font-weight: 500; transition: opacity .15s ease; }
+.swipe-bg span { transition: transform .18s ease; }
+.swipe-bg.armed span { transform: scale(1.12); }
 .undo-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glassBorder); font-size: 14px; color: var(--muted); }
 .undo-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .undo-bar .link-btn { color: var(--text); font-weight: 500; flex-shrink: 0; }
