@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { isStale, plural } from '../lib/time.js';
 import { tempoAdvice, fitTag, WEIGHTS, SLEEP_OPTS, ENERGY_OPTS } from '../lib/tempo.js';
@@ -83,14 +83,78 @@ function Hero() {
 }
 
 // Окно «Что начнёшь?»: открывается по кнопке «А ты? Начни за 5 секунд».
+// Строка, которую можно смахнуть влево: под ней кнопка «Удалить». Сильный свайп — удаляет сразу.
+const SWIPE_OPEN = 92;
+const SWIPE_HINT_KEY = 'pd-swipe-hint';
+function SwipeRow({ children, onDelete, hint, open, onOpen }) {
+  const [dx, setDx] = useState(0);
+  const [drag, setDrag] = useState(false);
+  const st = useRef(null);
+  const ref = useRef(null);
+  useEffect(() => { if (!drag) setDx(open ? -SWIPE_OPEN : 0); }, [open, drag]);
+  useEffect(() => {
+    if (!hint) return;
+    const t1 = setTimeout(() => setDx(-44), 500);
+    const t2 = setTimeout(() => setDx(0), 1100);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [hint]);
+  const down = (e) => { st.current = { x: e.clientX, y: e.clientY, base: open ? -SWIPE_OPEN : 0, dir: null, id: e.pointerId, el: e.currentTarget }; };
+  const move = (e) => {
+    const s = st.current; if (!s) return;
+    const mx = e.clientX - s.x, my = e.clientY - s.y;
+    if (!s.dir) { if (Math.abs(mx) < 6 && Math.abs(my) < 6) return; s.dir = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'; if (s.dir === 'x') { setDrag(true); try { s.el.setPointerCapture(s.id); } catch {} } }
+    if (s.dir !== 'x') return;
+    let v = s.base + mx; if (v > 0) v = v / 4;
+    setDx(v);
+  };
+  const moved = useRef(false);
+  const up = () => {
+    const s = st.current; st.current = null; if (!s || s.dir !== 'x') return;
+    setDrag(false); moved.current = true; setTimeout(() => { moved.current = false; }, 50);
+    const w = ref.current?.offsetWidth || 320;
+    if (dx < -w * 0.6) { setDx(-w); setTimeout(onDelete, 180); return; }
+    const isOpen = dx < -SWIPE_OPEN / 2; onOpen(isOpen); setDx(isOpen ? -SWIPE_OPEN : 0);
+  };
+  return (
+    <div className="swipe" ref={ref}>
+      <button className="swipe-del" onClick={onDelete} tabIndex={open ? 0 : -1} aria-hidden={!open} style={{ opacity: dx < -2 ? 1 : 0 }}>Удалить</button>
+      <div className={'swipe-content' + (drag ? ' dragging' : '')} style={{ transform: `translateX(${dx}px)` }}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
+        onClickCapture={(e) => { if (moved.current || open) { e.stopPropagation(); e.preventDefault(); if (open && !moved.current) onOpen(false); } }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
 export function StartSheet({ checkin, onReset, onStart, onClose }) {
   const [backlog, setBacklog] = useState([]);
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newWeight, setNewWeight] = useState('medium');
+  const [openId, setOpenId] = useState(null);
+  const [undo, setUndo] = useState(null); // { item, timer } — «Удалено · Вернуть»
+  const [hint] = useState(() => !localStorage.getItem(SWIPE_HINT_KEY));
   const advice = tempoAdvice(checkin);
+  const pending = useRef(null);
 
   useEffect(() => { api.backlog().then(setBacklog).catch(() => {}); }, []);
+  useEffect(() => { if (hint && backlog.length) localStorage.setItem(SWIPE_HINT_KEY, '1'); }, [hint, backlog.length]);
+  // Окно закрыли, пока висит «Вернуть», — удаляем окончательно.
+  useEffect(() => () => { if (pending.current) { clearTimeout(pending.current.timer); api.removeBacklog(pending.current.item.id).catch(() => {}); } }, []);
+
+  const commit = () => { const p = pending.current; if (!p) return; clearTimeout(p.timer); pending.current = null; api.removeBacklog(p.item.id).catch(() => {}); };
+  const remove = (item) => {
+    commit();
+    setBacklog((l) => l.filter((x) => x.id !== item.id)); setOpenId(null);
+    const timer = setTimeout(() => { commit(); setUndo(null); }, 4000);
+    pending.current = { item, timer }; setUndo(item);
+  };
+  const restore = () => {
+    const p = pending.current; if (!p) return;
+    clearTimeout(p.timer); pending.current = null; setUndo(null);
+    setBacklog((l) => [...l, p.item]);
+  };
 
   const add = async () => {
     if (!newTitle.trim()) return;
@@ -115,10 +179,11 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
       ) : null}
       <div className="label mt14">Что висит — выбери сам, что по силам:</div>
       {sorted.length === 0 && <div className="muted small mt8">Список пуст. Выпиши дела, которые висят, — Темп подскажет, что подходит сегодня.</div>}
-      {sorted.map((b) => {
+      {sorted.map((b, i) => {
         const f = fitTag(advice.rec, b.weight);
         return (
-          <div key={b.id} className="backlog-row" style={{ opacity: f.ok ? 1 : 0.75 }}>
+          <SwipeRow key={b.id} onDelete={() => remove(b)} hint={hint && i === 0} open={openId === b.id} onOpen={(o) => setOpenId(o ? b.id : null)}>
+          <div className="backlog-row" style={{ opacity: f.ok ? 1 : 0.75 }}>
             <div className="dots">{WEIGHTS[b.weight].dots}</div>
             <div className="grow">
               <div className="strong small">{b.title}</div>
@@ -126,8 +191,15 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
             </div>
             <button className={'chip-btn ' + (f.best ? 'accent' : 'ghost')} onClick={() => onStart({ title: b.title, weight: b.weight, backlogId: b.id })}>Начать</button>
           </div>
+          </SwipeRow>
         );
       })}
+      {undo && (
+        <div className="undo-bar" role="status">
+          <span>Удалено: «{undo.title}»</span>
+          <button className="link-btn" onClick={restore}>Вернуть</button>
+        </div>
+      )}
       {!adding && <button className="link-btn mt8" onClick={() => setAdding(true)}>+ Добавить дело в список</button>}
       {adding && (
         <div className="col gap8 mt8">
