@@ -59,3 +59,20 @@ export default function LogoMark({ size = 150 }) {
     </svg>
   );
 }
+
+// Тот же знак в финальном (статичном) виде + огонёк, который один раз пробегает по контуру плитки.
+// Показываем ~0,9 с перед открытием камеры.
+const HEAD = (() => { const th = Math.atan2(T[1] - S[1], T[0] - S[0]), L = 13;
+  return `M ${T[0] - L * Math.cos(th - 0.6)} ${T[1] - L * Math.sin(th - 0.6)} L ${T[0]} ${T[1]} L ${T[0] - L * Math.cos(th + 0.6)} ${T[1] - L * Math.sin(th + 0.6)}`; })();
+export function LogoSpark({ size = 200 }) {
+  return (
+    <svg className="logo-spark" width={size} height={size} viewBox="30 30 260 260" aria-hidden="true" style={{ overflow: 'visible' }}>
+      <rect x="110" y="110" width="100" height="100" rx="28" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1.5" />
+      <rect className="ls-orbit" x="110" y="110" width="100" height="100" rx="28" fill="none" pathLength="100" />
+      <g fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" style={{ filter: 'drop-shadow(0 0 8px rgba(255,255,255,0.45))' }}>
+        <path d={`M${S[0]} ${S[1]} L${T[0]} ${T[1]}`} />
+        <path d={HEAD} />
+      </g>
+    </svg>
+  );
+}

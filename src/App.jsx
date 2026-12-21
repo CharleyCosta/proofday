@@ -3,6 +3,7 @@ import { api, DEMO } from './lib/api.js';
 import { THEMES, applyTheme } from './themes.js';
 import { IHome, ISearch, IPlus, IHeart, IUser, ISun, IMoon } from './components/Icons.jsx';
 import Home, { StartSheet } from './components/Home.jsx';
+import { LogoSpark } from './components/LogoMark.jsx';
 import Profile from './components/Profile.jsx';
 import Recorder from './components/Recorder.jsx';
 import { Search, Activity, Auth, Onboarding } from './components/Screens.jsx';
@@ -20,6 +21,8 @@ export default function App() {
   const [history, setHistory] = useState([]);
   const [recorder, setRecorder] = useState(null);
   const [startPick, setStartPick] = useState(false); // «+» внизу — то же окно, что «Начать своё»
+  const [launch, setLaunch] = useState(0);
+  useEffect(() => { if (!launch) return; const t = setTimeout(() => setLaunch(0), 1150); return () => clearTimeout(t); }, [launch]); // заставка перед камерой
   const [followingIds, setFollowingIds] = useState([]);
   // Счётчик на сердечке: новые обновления платформы + реакции/подписки с прошлого захода в «Активность».
   const [heartCount, setHeartCount] = useState(0);
@@ -75,7 +78,8 @@ export default function App() {
   if (!user) return <Auth />;
   if (!me) return <Onboarding onSaved={setMe} onSignOut={() => api.signOut()} />;
 
-  const startTask = (preset) => setRecorder({ mode: 'start', preset });
+  // Новая задача: камера сразу включается под заставкой, заставка ~0,9 с и плавно исчезает.
+  const startTask = (preset) => { setRecorder({ mode: 'start', preset }); setLaunch(Date.now()); };
   const finishTask = (task) => setRecorder({ mode: 'proof', task });
   const onRecorded = async (saved) => {
     const r = recorder;
@@ -127,6 +131,7 @@ export default function App() {
         </div>
       )}
       {startPick && !recorder && <StartSheet onStart={(t) => { setStartPick(false); startTask(t); }} onClose={() => setStartPick(false)} />}
+      {launch > 0 && recorder && <div className="launch" key={launch}><LogoSpark size={200} /></div>}
       {toast && <div className="toast">{toast}</div>}
     </div>
   );
