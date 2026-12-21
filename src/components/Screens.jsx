@@ -180,7 +180,6 @@ export function Onboarding({ onSaved, onSignOut }) {
     <div className="screen center-screen">
       <form className="auth" onSubmit={submit}>
         <div className="h1">Давай знакомиться</div>
-        <div className="muted center">Лицо показывать не нужно — только ник и имя.</div>
         <label className="label" htmlFor="ob-handle">Ник</label>
         <input id="ob-handle" className="input" value={clean} maxLength={24} onChange={(e) => setHandle(e.target.value)} placeholder="например, vlad.does" autoCapitalize="none" />
         <label className="label" htmlFor="ob-name">Имя</label>
