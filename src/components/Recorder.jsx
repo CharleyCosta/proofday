@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
-import { openCamera, pickFormat, record, snapshot, startCompositor, applyZoom, applyExposure, focusAt, MIN_SEC, MAX_SEC, HONESTY_QUOTES } from '../lib/camera.js';
+import { openCamera, pickFormat, record, snapshot, startCompositor, applyZoom, applyExposure, focusAt, MIN_SEC, MAX_SEC } from '../lib/camera.js';
 import { WEIGHTS, FEELS, FEEL_HINT } from '../lib/tempo.js';
 import { IClose, IFlip, ISun, TempoFace } from './Icons.jsx';
 
 // mode: 'start' — новая задача; 'proof' — пруф для задачи task.
 const MEDIA_KEY = 'pd-media';
-const QUOTE_KEY = 'pd-quote';
+// Строка сверху в камере (вместо прежних цитат) — формулировка владельца.
+const CAM_LINE = 'Регулярность как мышца — главное не перетренировать.';
 const BW_KEY = 'pd-bw';
 export default function Recorder({ mode, task, preset, onDone, onClose }) {
   const proof = mode === 'proof';
@@ -61,9 +62,6 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
   const [error, setError] = useState('');
   const format = useRef(pickFormat());
   const [media, setMedia] = useState(() => (!format.current || localStorage.getItem(MEDIA_KEY) === 'photo' ? 'photo' : 'video'));
-  const [quoteIdx] = useState(() => (Number(localStorage.getItem(QUOTE_KEY)) || 0) % HONESTY_QUOTES.length);
-  // Следующее открытие камеры покажет следующую цитату (запись идемпотентна).
-  useEffect(() => { localStorage.setItem(QUOTE_KEY, String((quoteIdx + 1) % HONESTY_QUOTES.length)); }, [quoteIdx]);
   const chooseMedia = (m) => { setMedia(m); localStorage.setItem(MEDIA_KEY, m); };
   const photo = media === 'photo';
 
@@ -132,7 +130,6 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
 
   const canStop = sec >= MIN_SEC;
   const what = photo ? 'Сфотографируй' : 'Сними на 2–5 секунд';
-  const [qHead, qBody] = HONESTY_QUOTES[quoteIdx];
 
   const camOn = phase === 'idle' || phase === 'recording';
   const short = proof ? `${what}, как стало: готовый результат.` : `${what}, с чего начинаешь: пустой лист, гора посуды, кроссовки у двери.`;
@@ -174,8 +171,7 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
               </div>
               {phase === 'idle' && !camError && (
                 <div className="cf-quote" aria-live="polite">
-                  <div className="vf-quote-head">{qHead}</div>
-                  <div className="vf-quote-body">{qBody}</div>
+                  <div className="vf-quote-head">{CAM_LINE}</div>
                 </div>
               )}
               {expOpen && phase === 'idle' && <ExposureSlider value={exposure} onChange={chooseExposure} label={fmt(exposure)} />}
