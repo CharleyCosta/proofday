@@ -141,7 +141,8 @@ export function StartSheet({ onStart, onClose }) {
 
 // «Что можешь сделать прямо сейчас?» — через 20 секунд в ленте, один раз за заход.
 // Правило 5 секунд: 5-4-3-2-1 — и вместо цифры «Поехали». Окно само не исчезает, без упрёков.
-export const NUDGE_OFF_KEY = 'pd-nudge-off'; // настройка «Напоминать, когда залипаю»
+// Настройку «Напоминать, когда залипаю» убрали: окно теперь у всех. Старый флаг выключения стираем.
+try { localStorage.removeItem('pd-nudge-off'); } catch {}
 const NUDGE_KEY = 'pd-nudge-v2'; // { day, count }
 // В ленте без дела: 1-й раз за день — через 20 с, после «Не сейчас» — через 1 мин, потом — через 3 мин. Больше 3 раз в день не показываем.
 const NUDGE_DELAYS = [20 * 1000, 60 * 1000, 3 * 60 * 1000];
@@ -231,7 +232,7 @@ export default function Home({ me, followingIds, showDur, reloadKey, onStart, on
   const [picking, setPicking] = useState(false);
 
   useEffect(() => {
-    if (picking || nowAsk || localStorage.getItem(NUDGE_OFF_KEY)) return;
+    if (picking || nowAsk) return;
     const n = readNudge();
     const count = n.day === today() ? n.count || 0 : 0;
     if (count >= NUDGE_DELAYS.length) return;
