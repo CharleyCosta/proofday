@@ -180,7 +180,10 @@ function NowSheet({ onStart, onClose }) {
   return (
     <div className="now-screen" role="dialog" aria-modal="true" aria-labelledby="now-title">
       <div className="now-inner">
-        <div id="now-title" className="now-title">Хватит залипать, давай начнем с обычной рутины, чтобы разогнать дофамин.</div>
+        <div>
+          <div id="now-title" className="now-title">Хватит залипать!</div>
+          <div className="now-sub">Давай начнем с обычной физической рутины, чтобы разогнать дофамин.</div>
+        </div>
         <div className={'now-count' + (left === 0 ? ' ring' : '')} aria-live="polite"><div className="now-display"><span key={left} className="now-digits">00:0{left}</span></div></div>
         <div className="now-field">
           {!title && <span key={idea} className="now-ph" aria-hidden="true">{NOW_IDEAS[idea]}</span>}
