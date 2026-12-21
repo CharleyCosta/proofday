@@ -182,7 +182,7 @@ function NowSheet({ onStart, onClose }) {
       <div className="now-inner">
         <div>
           <div id="now-title" className="now-title">Хватит залипать!</div>
-          <div className="now-sub">Давай начнем с обычной физической рутины, чтобы разогнать дофамин.</div>
+          <div className="now-sub">Давай начнем с обычной рутины, чтобы разогнать дофамин.</div>
         </div>
         <div className={'now-count' + (left === 0 ? ' ring' : '')} aria-live="polite"><div className="now-display"><span key={left} className="now-digits">00:0{left}</span></div></div>
         <div className="now-field">
