@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { openCamera, pickFormat, record, snapshot, startCompositor, applyZoom, applyExposure, focusAt, MIN_SEC, MAX_SEC, HONESTY_QUOTES } from '../lib/camera.js';
-import { WEIGHTS, FEELS, FEEL_HINT, weightHint } from '../lib/tempo.js';
+import { WEIGHTS, FEELS, FEEL_HINT } from '../lib/tempo.js';
 import { IClose, IFlip, ISun, TempoFace } from './Icons.jsx';
 
 // mode: 'start' — новая задача; 'proof' — пруф для задачи task.
 const MEDIA_KEY = 'pd-media';
 const QUOTE_KEY = 'pd-quote';
 const BW_KEY = 'pd-bw';
-export default function Recorder({ mode, task, preset, recWeight, onDone, onClose }) {
+export default function Recorder({ mode, task, preset, onDone, onClose }) {
   const proof = mode === 'proof';
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -54,7 +54,7 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
   const [clip, setClip] = useState(null);
   const [clipUrl, setClipUrl] = useState('');
   const [title, setTitle] = useState(preset?.title || '');
-  const [weight, setWeight] = useState(preset?.weight || recWeight || 'medium');
+  const [weight, setWeight] = useState(preset?.weight || 'medium');
   const [visibility, setVisibility] = useState('public');
   const [feel, setFeel] = useState(null);
   const [feelNote, setFeelNote] = useState('');
@@ -131,7 +131,6 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
   };
 
   const canStop = sec >= MIN_SEC;
-  const hint = !proof && weightHint(recWeight, weight);
   const what = photo ? 'Сфотографируй' : 'Сними на 2–5 секунд';
   const [qHead, qBody] = HONESTY_QUOTES[quoteIdx];
 
@@ -226,7 +225,6 @@ export default function Recorder({ mode, task, preset, recWeight, onDone, onClos
                 <button key={k} className={'opt' + (weight === k ? ' on' : '')} onClick={() => setWeight(k)}>{w.label}</button>
               ))}
             </div>
-            {hint && <div className="tempo-hint"><TempoFace size={28} /><div>{hint}</div></div>}
             <div className="label">Кто увидит?</div>
             <div className="grid2">
               <button className={'opt' + (visibility === 'public' ? ' on' : '')} onClick={() => setVisibility('public')}>Всем</button>

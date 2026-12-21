@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, DEMO } from './lib/api.js';
 import { THEMES, applyTheme } from './themes.js';
-import { tempoAdvice } from './lib/tempo.js';
 import { IHome, ISearch, IPlus, IHeart, IUser, ISun, IMoon } from './components/Icons.jsx';
 import Home, { StartSheet } from './components/Home.jsx';
 import Profile from './components/Profile.jsx';
@@ -22,8 +21,6 @@ export default function App() {
   const [recorder, setRecorder] = useState(null);
   const [startPick, setStartPick] = useState(false); // «+» внизу — то же окно, что «Начать своё»
   const [followingIds, setFollowingIds] = useState([]);
-  const [checkin, setCheckin] = useState(null);
-  const [checkinLoaded, setCheckinLoaded] = useState(false);
   // Счётчик на сердечке: новые обновления платформы + реакции/подписки с прошлого захода в «Активность».
   const [heartCount, setHeartCount] = useState(0);
   const [themeKey, setThemeKey] = useState(() => { const k = store.get('pd-theme-v2', 'glass'); return THEMES[k] ? k : 'glass'; });
@@ -55,7 +52,6 @@ export default function App() {
     if (!user) { setMe(user === null ? null : undefined); return; }
     api.myProfile().then((p) => setMe(p || null)).catch(() => setMe(null));
     api.followingIds().then(setFollowingIds).catch(() => {});
-    api.checkin().then((c) => setCheckin(c ? { sleep: c.sleep, energy: c.energy } : null)).catch(() => {}).finally(() => setCheckinLoaded(true));
   }, [user]);
 
   // Ссылка вида /?u=handle открывает профиль.
@@ -79,7 +75,6 @@ export default function App() {
   if (!user) return <Auth />;
   if (!me) return <Onboarding onSaved={setMe} onSignOut={() => api.signOut()} />;
 
-  const recWeight = tempoAdvice(checkin).rec;
   const startTask = (preset) => setRecorder({ mode: 'start', preset });
   const finishTask = (task) => setRecorder({ mode: 'proof', task });
   const onRecorded = async (saved) => {
@@ -98,7 +93,7 @@ export default function App() {
   return (
     <div className="app">
       {recorder ? (
-        <Recorder {...recorder} recWeight={recWeight} onDone={onRecorded} onClose={() => setRecorder(null)} />
+        <Recorder {...recorder} onDone={onRecorded} onClose={() => setRecorder(null)} />
       ) : (
         <div className="screen">
           {screen.name === 'home' && (
@@ -111,7 +106,7 @@ export default function App() {
             </header>
           )}
           {screen.name === 'home' && (
-            <Home me={me} followingIds={followingIds} checkin={checkin} setCheckin={setCheckin} checkinLoaded={checkinLoaded} showDur={showDur} reloadKey={reloadKey}
+            <Home me={me} followingIds={followingIds} showDur={showDur} reloadKey={reloadKey}
               onStart={startTask} onFinish={finishTask} onOpenProfile={(id) => go({ name: 'profile', id })} onChanged={() => setReloadKey((k) => k + 1)} />
           )}
           {screen.name === 'search' && <Search me={me} followingIds={followingIds} onToggleFollow={toggleFollow} onOpenProfile={(id) => go({ name: 'profile', id })} />}
@@ -131,7 +126,7 @@ export default function App() {
           </nav>
         </div>
       )}
-      {startPick && !recorder && <StartSheet checkin={checkin} onStart={(t) => { setStartPick(false); startTask(t); }} onClose={() => setStartPick(false)} />}
+      {startPick && !recorder && <StartSheet onStart={(t) => { setStartPick(false); startTask(t); }} onClose={() => setStartPick(false)} />}
       {toast && <div className="toast">{toast}</div>}
     </div>
   );

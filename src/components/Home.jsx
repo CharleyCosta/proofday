@@ -1,76 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { isStale, plural } from '../lib/time.js';
-import { tempoAdvice, fitTag, WEIGHTS, SLEEP_OPTS, ENERGY_OPTS } from '../lib/tempo.js';
+import { tempoAdvice, fitTag, WEIGHTS } from '../lib/tempo.js';
 import { TempoFace, IClose } from './Icons.jsx';
 import Post from './Post.jsx';
 
-const LATER_KEY = 'pd-checkin-later'; // дата, когда окно уже показывали
-export const NEVER_KEY = 'pd-checkin-never'; // «Больше не спрашивать»
 const today = () => new Date().toDateString();
 
 // Окно «Как ты сегодня?»: всплывает через пару секунд, раз в день, пока не ответишь.
-export function CheckinSheet({ onSave, onLater }) {
-  const [draft, setDraft] = useState({ sleep: null, energy: null });
-  const [result, setResult] = useState(null);
-  const [never, setNever] = useState(false);
-  const toggleNever = () => { const v = !never; setNever(v); v ? localStorage.setItem(NEVER_KEY, '1') : localStorage.removeItem(NEVER_KEY); };
-  const pick = (key, v) => {
-    const next = { ...draft, [key]: v };
-    setDraft(next);
-    if (next.sleep !== null && next.energy !== null) {
-      onSave(next);
-      setTimeout(() => setResult(tempoAdvice(next)), 250);
-    }
-  };
-  const close = result ? onLater.bind(null, true) : () => onLater(false);
-  return (
-    <div className="sheet-back" onClick={close}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="ci-title" onClick={(e) => e.stopPropagation()}>
-        {!result ? (
-          <>
-            <div className="row gap14">
-              <div style={{ padding: 4, flexShrink: 0 }}><TempoFace size={40} /></div>
-              <div className="grow">
-                <div id="ci-title" className="h3">Как ты сегодня?</div>
-                <div className="muted small mt4">5 секунд — и Темп подскажет, какую задачу лучше взять.</div>
-              </div>
-            </div>
-            <div className="label mt14">Как спал?</div>
-            <div className="grid3 mt8">
-              {SLEEP_OPTS.map(([l, sub], i) => <button key={l} className={'opt tall' + (draft.sleep === i ? ' on' : '')} onClick={() => pick('sleep', i)}><b>{l}</b><span>{sub}</span></button>)}
-            </div>
-            <div className="label mt12">Сколько сил прямо сейчас?</div>
-            <div className="grid3 mt8">
-              {ENERGY_OPTS.map(([l, sub], i) => <button key={l} className={'opt tall' + (draft.energy === i ? ' on' : '')} onClick={() => pick('energy', i)}><b>{l}</b><span>{sub}</span></button>)}
-            </div>
-            <label className="check-row mt14">
-              <input type="checkbox" checked={never} onChange={toggleNever} />
-              <span>Больше не спрашивать</span>
-            </label>
-            <button className="btn btn-ghost full mt12" onClick={() => onLater(false)}>Позже</button>
-          </>
-        ) : (
-          <div className="sheet-result">
-            <div className="row gap14">
-              <div style={{ padding: 4, flexShrink: 0 }}><TempoFace size={40} mood={result.mood} /></div>
-              <div className="grow">
-                <div className="muted small">Сегодня</div>
-                <div id="ci-title" className="h3">{result.day[0].toUpperCase() + result.day.slice(1)}</div>
-              </div>
-            </div>
-            <div className="body soft mt12">{result.text}</div>
-            <div className="label mt14">Что подойдёт, например:</div>
-            <ul className="ex-list">
-              {result.examples.map((e) => <li key={e}>{e}</li>)}
-            </ul>
-            <button className="btn btn-accent big full mt14" onClick={() => onLater(true)}>Понятно</button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
 
 function Hero() {
   return (
@@ -143,7 +80,7 @@ function useTyping(list) {
   return list[st.i].slice(0, st.n);
 }
 
-export function StartSheet({ checkin, onReset, onStart, onClose }) {
+export function StartSheet({ onStart, onClose }) {
   const [backlog, setBacklog] = useState([]);
   const [adding, setAdding] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -151,7 +88,7 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
   const [undo, setUndo] = useState(null); // { item, timer } — «Удалено · Вернуть»
   const [addErr, setAddErr] = useState('');
   const [hintId, setHintId] = useState(null); // какой строке показать подсказку-свайп (один раз)
-  const advice = tempoAdvice(checkin);
+  const advice = tempoAdvice(null);
   const pending = useRef(null);
 
   useEffect(() => { api.backlog().then(setBacklog).catch(() => {}); }, []);
@@ -284,30 +221,17 @@ function Pulse({ pulse, onStart }) {
   );
 }
 
-export default function Home({ me, followingIds, checkin, setCheckin, checkinLoaded, showDur, reloadKey, onStart, onFinish, onOpenProfile, onChanged }) {
+export default function Home({ me, followingIds, showDur, reloadKey, onStart, onFinish, onOpenProfile, onChanged }) {
   const [tab, setTab] = useState('foryou');
   const [tasks, setTasks] = useState(null);
   const [pulse, setPulse] = useState(null);
   const [error, setError] = useState('');
   const [nowAsk, setNowAsk] = useState(false);
   const [nudgeTick, setNudgeTick] = useState(0);
-  const [asking, setAsking] = useState(false);
   const [picking, setPicking] = useState(false);
 
-  // Через 20 секунд на главной — один раз в день, если сегодня ещё не отвечал и не просил больше не спрашивать.
   useEffect(() => {
-    if (!checkinLoaded || checkin || localStorage.getItem(NEVER_KEY) || localStorage.getItem(LATER_KEY) === today()) return;
-    const t = setTimeout(() => { localStorage.setItem(LATER_KEY, today()); setAsking(true); }, 20000);
-    return () => clearTimeout(t);
-  }, [checkinLoaded, checkin]);
-  const saveCheckin = (c) => { setCheckin(c); api.saveCheckin(c.sleep, c.energy).catch(() => {}); };
-  const later = () => setAsking(false);
-  const resetCheckin = () => { setPicking(false); setCheckin(null); api.clearCheckin().catch(() => {}); setAsking(true); };
-
-  // Окно «прямо сейчас» ждёт, пока не закроют опрос о сне, и не мешает другим окнам.
-  const checkinDue = checkinLoaded && !checkin && !localStorage.getItem(NEVER_KEY) && localStorage.getItem(LATER_KEY) !== today();
-  useEffect(() => {
-    if (!checkinLoaded || checkinDue || asking || picking || nowAsk || localStorage.getItem(NUDGE_OFF_KEY)) return;
+    if (picking || nowAsk || localStorage.getItem(NUDGE_OFF_KEY)) return;
     const n = readNudge();
     const count = n.day === today() ? n.count || 0 : 0;
     if (count >= NUDGE_DELAYS.length) return;
@@ -325,7 +249,7 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
       setNowAsk(true); // счётчик растёт только по нажатию кнопки: обновил страницу — то же окно через то же время
     }, delay);
     return () => { alive = false; clearTimeout(t); };
-  }, [checkinLoaded, checkinDue, asking, picking, nowAsk, nudgeTick]);
+  }, [picking, nowAsk, nudgeTick]);
   const bumpNudge = () => {
     const n = readNudge();
     const count = n.day === today() ? n.count || 0 : 0;
@@ -368,9 +292,8 @@ export default function Home({ me, followingIds, checkin, setCheckin, checkinLoa
           ))}
         </div>
       </div>
-      {picking && <StartSheet checkin={checkin} onReset={resetCheckin} onStart={(t) => { setPicking(false); onStart(t); }} onClose={() => setPicking(false)} />}
+      {picking && <StartSheet onStart={(t) => { setPicking(false); onStart(t); }} onClose={() => setPicking(false)} />}
       {nowAsk && <NowSheet onStart={(p) => { bumpNudge(); setNowAsk(false); onStart(p); }} onClose={snoozeNudge} />}
-      {asking && <CheckinSheet onSave={saveCheckin} onLater={later} />}
     </>
   );
 }

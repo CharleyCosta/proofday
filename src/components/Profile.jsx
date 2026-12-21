@@ -139,7 +139,6 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
 
       {isMe && (
         <div className="pad col gap12">
-          <div className="tiny muted2 center">Темп — поддержка, а не медицинский совет. При проблемах со сном или самочувствием обратись к врачу.</div>
           <button className="btn btn-ghost" onClick={onSignOut}>Выйти из аккаунта</button>
         </div>
       )}
