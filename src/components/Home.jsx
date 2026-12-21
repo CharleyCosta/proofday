@@ -169,8 +169,9 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
 
   return (
     <div className="sheet-back" onClick={onClose}>
-    <div className="sheet sheet-scroll" role="dialog" aria-modal="true" aria-label="Что начнёшь?" onClick={(e) => e.stopPropagation()}>
-      <div className="h3">Что начнёшь?</div>
+    <div className="sheet sheet-scroll" role="dialog" aria-modal="true" aria-label="Что будем делать сегодня?" onClick={(e) => e.stopPropagation()}>
+      <div className="h3">Что будем делать сегодня?</div>
+      <div className="body muted mt10" style={{ marginBottom: 10 }}>Ничто так не ворует энергию, как задача, которая давно откладывается. Давай сделаем ее сегодня и вдохновим других любителей откладывать!</div>
       {checkin ? (
         <>
           <div className="row between mt12">
@@ -180,7 +181,6 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
           <div className="body soft mt10">{advice.text}</div>
         </>
       ) : null}
-      <div className="label mt14">Что висит — выбери сам, что по силам:</div>
       {sorted.length === 0 && <div className="muted small mt8">Список пуст. Выпиши дела, которые висят, — Темп подскажет, что подходит сегодня.</div>}
       {sorted.map((b) => {
         const f = fitTag(advice.rec, b.weight);
