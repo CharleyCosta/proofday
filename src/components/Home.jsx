@@ -181,7 +181,6 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
           <div className="body soft mt10">{advice.text}</div>
         </>
       ) : null}
-      {sorted.length === 0 && <div className="muted small mt8">Список пуст. Выпиши дела, которые висят, — Темп подскажет, что подходит сегодня.</div>}
       {sorted.map((b) => {
         const f = fitTag(advice.rec, b.weight);
         return (
