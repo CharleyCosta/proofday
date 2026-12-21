@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { openCamera, pickFormat, record, snapshot, startCompositor, applyZoom, applyExposure, focusAt, MIN_SEC, MAX_SEC } from '../lib/camera.js';
 import { WEIGHTS, FEELS, FEEL_HINT } from '../lib/tempo.js';
-import { IClose, IFlip, ISun, TempoFace } from './Icons.jsx';
+import { IClose, IFlip, ISun, ICheck, TempoFace } from './Icons.jsx';
 
 // mode: 'start' — новая задача; 'proof' — пруф для задачи task.
 const MEDIA_KEY = 'pd-media';
@@ -102,13 +102,13 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
     const r = record(canvasRef.current, streamRef.current, format.current, setSec);
     recRef.current = r;
     setPhase('recording');
-    r.done.then((c) => { setClip(c); setClipUrl(URL.createObjectURL(c.blob)); setPhase('review'); });
+    r.done.then((c) => { setClip(c); setClipUrl(URL.createObjectURL(c.blob)); setPhase('confirm'); });
   };
   const shoot = async () => {
     setError('');
     try {
       const c = await snapshot(canvasRef.current);
-      setClip(c); setClipUrl(URL.createObjectURL(c.blob)); setPhase('review');
+      setClip(c); setClipUrl(URL.createObjectURL(c.blob)); setPhase('confirm');
     } catch (e) { setError(e.message); }
   };
   const stop = () => { if (recRef.current && recRef.current.elapsed() >= MIN_SEC) recRef.current.stop(); };
@@ -132,13 +132,14 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
   const what = photo ? 'Сфотографируй' : 'Сними на 2–5 секунд';
 
   const camOn = phase === 'idle' || phase === 'recording';
+  const full = camOn || phase === 'confirm'; // снятое фото/видео застывает на весь экран: ✕ — переснять, ✓ — дальше
   const short = proof ? `${what}, как стало: готовый результат.` : `${what}, с чего начинаешь: пустой лист, гора посуды, кроссовки у двери.`;
   const zoomPill = [1, 2, 3].reduce((a, n) => (Math.abs(n - zoom) < Math.abs(a - zoom) ? n : a), 1);
   const fmt = (v) => (v > 0 ? '+' : '') + v.toFixed(1);
 
   return (
     <div className="screen">
-      {!camOn && (
+      {!full && (
       <div className="rec-head">
         <button className="icon-btn" onClick={onClose} aria-label="Закрыть"><IClose size={18} /></button>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -148,14 +149,20 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
       </div>
       )}
       <div className="scroll pad col gap14">
-        <div className={'viewfinder' + (camOn ? ' cam-full' : '')} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
+        <div className={'viewfinder' + (full ? ' cam-full' : '')} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}
           onClick={camOn ? (e) => { if (e.target === e.currentTarget || e.target === canvasRef.current) onTapFrame(e); } : undefined}>
           <video ref={videoRef} muted playsInline className="hidden-video" />
           <canvas ref={canvasRef} className="vf-media" style={{ display: clip ? 'none' : 'block' }} />
           {clip && (clip.type.startsWith('image/')
             ? <img src={clipUrl} className="vf-media" alt="Снятое фото" />
-            : <video src={clipUrl} className="vf-media" autoPlay loop muted playsInline controls />)}
+            : <video src={clipUrl} className="vf-media" autoPlay loop muted playsInline controls={phase !== 'confirm'} />)}
           {camError && <div className="vf-error">{camError}</div>}
+          {phase === 'confirm' && (
+            <div className="cf-confirm">
+              <button className="cf-big" onClick={retake} aria-label="Переснять"><IClose size={26} /></button>
+              <button className="cf-big ok" onClick={() => setPhase('review')} aria-label="Оставить"><ICheck size={28} sw={2.4} /></button>
+            </div>
+          )}
           {camOn && (
             <>
               <div className="cf-top">
@@ -252,7 +259,7 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
             </button>
           </div>
         )}
-        {error && !camOn && <div className="error">{error}</div>}
+        {error && !full && <div className="error">{error}</div>}
       </div>
     </div>
   );
