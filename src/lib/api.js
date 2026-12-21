@@ -248,7 +248,7 @@ function demoApi() {
     async checkin() { return db.checkins[dayKey(new Date())] || null; },
     async saveCheckin(sleep, energy) { db.checkins[dayKey(new Date())] = { sleep, energy }; save(); },
     async clearCheckin() { delete db.checkins[dayKey(new Date())]; save(); },
-    async backlog() { return db.backlog; },
+    async backlog() { return [...db.backlog]; },
     async addBacklog(title, weight) { const b = { id: 'b' + Date.now(), title, weight }; db.backlog.push(b); save(); return b; },
     async removeBacklog(id) { db.backlog = db.backlog.filter((b) => b.id !== id); save(); },
 

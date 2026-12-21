@@ -132,6 +132,7 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
   const [newTitle, setNewTitle] = useState('');
   const [newWeight, setNewWeight] = useState('medium');
   const [undo, setUndo] = useState(null); // { item, timer } — «Удалено · Вернуть»
+  const [addErr, setAddErr] = useState('');
   const [hintId, setHintId] = useState(null); // какой строке показать подсказку-свайп (один раз)
   const advice = tempoAdvice(checkin);
   const pending = useRef(null);
@@ -155,7 +156,10 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
 
   const add = async () => {
     if (!newTitle.trim()) return;
-    const b = await api.addBacklog(newTitle.trim(), newWeight);
+    setAddErr('');
+    let b;
+    try { b = await api.addBacklog(newTitle.trim(), newWeight); }
+    catch (e) { setAddErr('Не получилось сохранить дело: ' + (e.message || 'ошибка')); return; }
     setBacklog([...backlog, b]); setNewTitle(''); setAdding(false);
     // Первое созданное дело один раз «дёргается» влево и показывает, как удалять.
     if (!localStorage.getItem(SWIPE_HINT_KEY)) { localStorage.setItem(SWIPE_HINT_KEY, '1'); setHintId(b.id); }
@@ -210,6 +214,7 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
             <button className="btn btn-ghost" onClick={() => setAdding(false)}>Отмена</button>
             <button className="btn btn-accent" onClick={add}>Добавить</button>
           </div>
+          {addErr && <div className="error">{addErr}</div>}
         </div>
       )}
       <button className="btn btn-accent big full mt14" onClick={() => onStart()}>Новая задача</button>
