@@ -179,7 +179,7 @@ function NowSheet({ onStart, onClose }) {
   return (
     <div className="now-screen" role="dialog" aria-modal="true" aria-labelledby="now-title">
       <div className="now-inner">
-        <div id="now-title" className="now-title">Что ты можешь сделать прямо сейчас?</div>
+        <div id="now-title" className="now-title">Хватит залипать, давай начнем с обычной рутины, чтобы разогнать дофамин.</div>
         <div className={'now-count' + (left === 0 ? ' ring' : '')} aria-live="polite"><div className="now-display"><span key={left} className="now-digits">00:0{left}</span></div></div>
         <div className="now-field">
           {!title && <span key={idea} className="now-ph" aria-hidden="true">{NOW_IDEAS[idea]}</span>}
@@ -188,7 +188,7 @@ function NowSheet({ onStart, onClose }) {
         </div>
         <div className="now-btns">
           <button className="btn btn-ghost big" onClick={onClose}>Не сейчас</button>
-          <button className="btn btn-accent big" onClick={go}>Беру и делаю</button>
+          <button className="btn btn-accent big" style={{ whiteSpace: 'nowrap', paddingLeft: 12, paddingRight: 12 }} onClick={go}>Вперед потихоньку</button>
         </div>
         <div className="now-foot">Каждый день маленькими шагами. Именно так и приходит успех 🏆</div>
       </div>
