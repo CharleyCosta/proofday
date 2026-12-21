@@ -196,7 +196,7 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
           {!newTitle && <span className="start-ph" aria-hidden="true">{typed}<span className="start-caret" /></span>}
         </div>
         <button className="btn btn-accent big full" disabled={!newTitle.trim()} onClick={go}>Начать</button>
-        <button className="btn btn-ghost big full" onClick={onClose} aria-label="Закрыть"><span style={{ display: 'inline-flex', verticalAlign: 'middle', position: 'relative', top: 1 }}><IClose size={20} /></span></button>
+        <button className="btn btn-ghost big full start-close" onClick={onClose} aria-label="Закрыть"><span style={{ display: 'inline-flex', verticalAlign: 'middle', position: 'relative', top: 1 }}><IClose size={20} /></span></button>
       </div>
     </div>
   );

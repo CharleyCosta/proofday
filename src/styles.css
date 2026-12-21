@@ -448,3 +448,6 @@ html, body { overflow-x: clip; }
 .start-caret { display: inline-block; width: 1.5px; height: 20px; margin-left: 2px; background: currentColor; animation: caret-blink 1s steps(1) infinite; }
 @keyframes caret-blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .start-caret { animation: none; } }
+.start-input:focus { box-shadow: inset 0 1px 0 var(--glassHi); }
+.start-inner .btn-accent:disabled { opacity: 1; }
+.start-close { background: transparent; border: 1px solid var(--border2); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
