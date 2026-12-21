@@ -192,7 +192,7 @@ function NowSheet({ onStart, onClose }) {
         </div>
         <div className="now-btns">
           <button className="btn btn-ghost big" onClick={onClose}>Не сейчас</button>
-          <button className="btn btn-accent big" style={{ whiteSpace: 'nowrap', paddingLeft: 12, paddingRight: 12 }} onClick={go}>Вперед потихоньку</button>
+          <button className="btn btn-accent big" style={{ whiteSpace: 'nowrap', paddingLeft: 12, paddingRight: 12 }} onClick={go}>Давай попробуем</button>
         </div>
         <div className="now-foot">Каждый день маленькими шагами. Именно так и приходит успех 🏆</div>
       </div>
