@@ -3,7 +3,7 @@ import { api, DEMO } from './lib/api.js';
 import { THEMES, applyTheme } from './themes.js';
 import { tempoAdvice } from './lib/tempo.js';
 import { IHome, ISearch, IPlus, IHeart, IUser, ISun, IMoon } from './components/Icons.jsx';
-import Home from './components/Home.jsx';
+import Home, { StartSheet } from './components/Home.jsx';
 import Profile from './components/Profile.jsx';
 import Recorder from './components/Recorder.jsx';
 import { Search, Activity, Auth, Onboarding } from './components/Screens.jsx';
@@ -20,6 +20,7 @@ export default function App() {
   const [screen, setScreen] = useState({ name: 'home' });
   const [history, setHistory] = useState([]);
   const [recorder, setRecorder] = useState(null);
+  const [startPick, setStartPick] = useState(false); // «+» внизу — то же окно, что «Начать своё»
   const [followingIds, setFollowingIds] = useState([]);
   const [checkin, setCheckin] = useState(null);
   const [checkinLoaded, setCheckinLoaded] = useState(false);
@@ -124,12 +125,13 @@ export default function App() {
           <nav className="nav">
             <button className={screen.name === 'home' ? 'on' : ''} onClick={() => tab('home')} aria-label="Главная"><IHome size={26} /></button>
             <button className={screen.name === 'search' ? 'on' : ''} onClick={() => tab('search')} aria-label="Поиск"><ISearch size={26} /></button>
-            <button className="nav-plus" onClick={() => startTask()} aria-label="Начать задачу"><IPlus size={22} /></button>
+            <button className="nav-plus" onClick={() => setStartPick(true)} aria-label="Начать задачу"><IPlus size={22} /></button>
             <button className={screen.name === 'activity' ? 'on' : ''} onClick={() => tab('activity')} aria-label={heartCount ? `Активность, новое: ${heartCount}` : 'Активность'}><span className="nav-ic"><IHeart size={26} />{heartCount > 0 && <span className="nav-badge">{heartCount > 99 ? '99+' : heartCount}</span>}</span></button>
             <button className={screen.name === 'profile' && screen.id === me.id ? 'on' : ''} onClick={() => tab('profile')} aria-label="Профиль"><IUser size={26} /></button>
           </nav>
         </div>
       )}
+      {startPick && !recorder && <StartSheet checkin={checkin} onStart={(t) => { setStartPick(false); startTask(t); }} onClose={() => setStartPick(false)} />}
       {toast && <div className="toast">{toast}</div>}
     </div>
   );
