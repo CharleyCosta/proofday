@@ -218,7 +218,7 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
         </div>
       )}
       <button className="btn btn-accent big full mt14" onClick={() => onStart()}>Новая задача</button>
-      <button className="btn btn-ghost full mt8" onClick={onClose} aria-label="Закрыть"><span style={{ display: 'inline-flex', verticalAlign: 'middle', position: 'relative', top: 2 }}><IClose size={20} /></span></button>
+      <button className="btn btn-ghost full mt8" onClick={onClose} aria-label="Закрыть"><span style={{ display: 'inline-flex', verticalAlign: 'middle', position: 'relative', top: 1 }}><IClose size={20} /></span></button>
     </div>
     </div>
   );
