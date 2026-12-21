@@ -197,7 +197,7 @@ function NowSheet({ onStart, onClose }) {
   );
 }
 
-function Pulse({ pulse, onStart }) {
+function Pulse({ pulse }) {
   const [i, setI] = useState(0);
   useEffect(() => { const t = setInterval(() => setI((x) => x + 1), 4000); return () => clearInterval(t); }, []);
   const recent = pulse?.recent || [];
@@ -217,22 +217,20 @@ function Pulse({ pulse, onStart }) {
         </div>
       </div>
       {item && <div className="ticker"><span className="accent">✓</span> Только что: <b>{item.profile?.handle}</b> закрыл(а) «{item.title}»</div>}
-      <button className="btn btn-accent big full mt14" onClick={() => onStart()}>Начать своё</button>
     </section>
   );
 }
 
-export default function Home({ me, followingIds, showDur, reloadKey, onStart, onFinish, onOpenProfile, onChanged }) {
+export default function Home({ me, followingIds, paused, showDur, reloadKey, onStart, onFinish, onOpenProfile, onChanged }) {
   const [tab, setTab] = useState('foryou');
   const [tasks, setTasks] = useState(null);
   const [pulse, setPulse] = useState(null);
   const [error, setError] = useState('');
   const [nowAsk, setNowAsk] = useState(false);
   const [nudgeTick, setNudgeTick] = useState(0);
-  const [picking, setPicking] = useState(false);
 
   useEffect(() => {
-    if (picking || nowAsk) return;
+    if (nowAsk || paused) return; // открыто окно «Что будем делать сегодня?» — не мешаем
     const n = readNudge();
     const count = n.day === today() ? n.count || 0 : 0;
     if (count >= NUDGE_DELAYS.length) return;
@@ -250,7 +248,7 @@ export default function Home({ me, followingIds, showDur, reloadKey, onStart, on
       setNowAsk(true); // счётчик растёт только по нажатию кнопки: обновил страницу — то же окно через то же время
     }, delay);
     return () => { alive = false; clearTimeout(t); };
-  }, [picking, nowAsk, nudgeTick]);
+  }, [nowAsk, paused, nudgeTick]);
   const bumpNudge = () => {
     const n = readNudge();
     const count = n.day === today() ? n.count || 0 : 0;
@@ -280,7 +278,7 @@ export default function Home({ me, followingIds, showDur, reloadKey, onStart, on
       <div className="scroll">
         <div className="pad-x mt14">
           <Hero />
-          <Pulse pulse={pulse} onStart={() => setPicking(true)} />
+          <Pulse pulse={pulse} />
         </div>
         <div className="mt14 divider-top">
           {error && <div className="error pad">{error}</div>}
@@ -293,7 +291,6 @@ export default function Home({ me, followingIds, showDur, reloadKey, onStart, on
           ))}
         </div>
       </div>
-      {picking && <StartSheet onStart={(t) => { setPicking(false); onStart(t); }} onClose={() => setPicking(false)} />}
       {nowAsk && <NowSheet onStart={(p) => { bumpNudge(); setNowAsk(false); onStart(p); }} onClose={snoozeNudge} />}
     </>
   );
