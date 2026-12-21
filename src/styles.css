@@ -437,3 +437,14 @@ html, body { overflow-x: clip; }
 .undo-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: var(--glass); border: 1px solid var(--glassBorder); font-size: 14px; color: var(--muted); }
 .undo-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .undo-bar .link-btn { color: var(--text); font-weight: 500; flex-shrink: 0; }
+/* «Начать своё» — на весь экран */
+.start-screen { position: fixed; inset: 0; z-index: 30; overflow-y: auto; overflow-x: hidden; background: var(--bg); animation: fade-in 0.25s ease; display: flex;
+  padding: calc(24px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom)); }
+.start-inner { width: 100%; max-width: 520px; margin: auto; display: flex; flex-direction: column; gap: 14px; }
+.start-title { font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
+.start-field { position: relative; }
+.start-input { height: 64px; border-radius: 14px; }
+.start-ph { position: absolute; left: 21px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 16px; color: color-mix(in srgb, var(--text) 28%, transparent); pointer-events: none; white-space: nowrap; }
+.start-caret { display: inline-block; width: 1.5px; height: 20px; margin-left: 2px; background: currentColor; animation: caret-blink 1s steps(1) infinite; }
+@keyframes caret-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .start-caret { animation: none; } }

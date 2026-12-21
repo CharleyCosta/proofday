@@ -126,6 +126,23 @@ function SwipeRow({ children, onDelete, hint }) {
   );
 }
 
+// Подсказки в поле названия: печатаются слева направо, стираются, следующая.
+const START_HINTS = ['Позвонить маме', '5 новых слов на английском', 'Смонтировать видео', 'Сделать 30 приседаний'];
+function useTyping(list) {
+  const [st, setSt] = useState({ i: 0, n: 0, back: false });
+  useEffect(() => {
+    const word = list[st.i];
+    let next, ms;
+    if (!st.back && st.n < word.length) { next = { ...st, n: st.n + 1 }; ms = 70; }
+    else if (!st.back) { next = { ...st, back: true }; ms = 1600; }
+    else if (st.n > 0) { next = { ...st, n: st.n - 1 }; ms = 30; }
+    else { next = { i: (st.i + 1) % list.length, n: 0, back: false }; ms = 400; }
+    const t = setTimeout(() => setSt(next), ms);
+    return () => clearTimeout(t);
+  }, [st, list]);
+  return list[st.i].slice(0, st.n);
+}
+
 export function StartSheet({ checkin, onReset, onStart, onClose }) {
   const [backlog, setBacklog] = useState([]);
   const [adding, setAdding] = useState(false);
@@ -167,58 +184,20 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
   const order = (b) => { const f = fitTag(advice.rec, b.weight); return f.best ? 0 : f.ok ? 1 : 2; };
   const sorted = [...backlog].sort((a, b) => order(a) - order(b) || WEIGHTS[a.weight].n - WEIGHTS[b.weight].n);
 
+  const go = () => { const t = newTitle.trim(); if (t) onStart({ title: t }); };
+  const typed = useTyping(START_HINTS);
   return (
-    <div className="sheet-back" onClick={onClose}>
-    <div className="sheet sheet-scroll" role="dialog" aria-modal="true" aria-label="Что будем делать сегодня?" onClick={(e) => e.stopPropagation()}>
-      <div className="h3">Что будем делать сегодня?</div>
-      <div className="body muted mt10" style={{ marginBottom: 10 }}>Ничто так не ворует энергию, как задача, которая давно откладывается. Давай сделаем ее сегодня и вдохновим других любителей откладывать!</div>
-      {checkin ? (
-        <>
-          <div className="row between mt12">
-            <div className="pill strong">Сегодня: {advice.day}</div>
-            <button className="link-btn" onClick={onReset}>Изменить</button>
-          </div>
-          <div className="body soft mt10">{advice.text}</div>
-        </>
-      ) : null}
-      {sorted.map((b) => {
-        const f = fitTag(advice.rec, b.weight);
-        return (
-          <SwipeRow key={b.id} onDelete={() => remove(b)} hint={hintId === b.id}>
-          <div className="backlog-row" style={{ opacity: f.ok ? 1 : 0.75 }}>
-            <div className="dots">{WEIGHTS[b.weight].dots}</div>
-            <div className="grow">
-              <div className="strong small">{b.title}</div>
-              <div className={'tiny ' + (f.best ? 'accent' : 'muted2')}>{WEIGHTS[b.weight].label}{f.tag ? ' · ' + f.tag : ''}</div>
-            </div>
-            <button className={'chip-btn ' + (f.best ? 'accent' : 'ghost')} onClick={() => onStart({ title: b.title, weight: b.weight, backlogId: b.id })}>Начать</button>
-          </div>
-          </SwipeRow>
-        );
-      })}
-      {undo && (
-        <div className="undo-bar" role="status">
-          <span>Удалено: «{undo.title}»</span>
-          <button className="link-btn" onClick={restore}>Вернуть</button>
+    <div className="start-screen" role="dialog" aria-modal="true" aria-labelledby="start-title">
+      <div className="start-inner">
+        <div id="start-title" className="start-title">Что будем делать сегодня?</div>
+        <div className="body muted">Ничто так не ворует энергию, как задача, которая давно откладывается. Давай сделаем ее сегодня и вдохновим других любителей откладывать!</div>
+        <div className="start-field mt8">
+          <input className="input start-input" autoFocus value={newTitle} maxLength={140} onChange={(e) => setNewTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') go(); }} aria-label="Название задачи" />
+          {!newTitle && <span className="start-ph" aria-hidden="true">{typed}<span className="start-caret" /></span>}
         </div>
-      )}
-      {!adding && <button className="link-btn mt8" onClick={() => setAdding(true)}>+ Добавить дело в список</button>}
-      {adding && (
-        <div className="col gap8 mt8">
-          <input className="input" autoFocus value={newTitle} maxLength={140} onChange={(e) => setNewTitle(e.target.value)} placeholder="Что висит?" aria-label="Новое дело" />
-          <div className="grid3">
-            {Object.entries(WEIGHTS).map(([k, w]) => <button key={k} className={'opt' + (newWeight === k ? ' on' : '')} onClick={() => setNewWeight(k)}>{w.label}</button>)}
-          </div>
-          <div className="grid12">
-            <button className="btn btn-ghost" onClick={() => setAdding(false)}>Отмена</button>
-            <button className="btn btn-accent" onClick={add}>Добавить</button>
-          </div>
-          {addErr && <div className="error">{addErr}</div>}
-        </div>
-      )}
-      <button className="btn btn-accent big full mt14" onClick={() => onStart()}>Новая задача</button>
-      <button className="btn btn-ghost full mt8" onClick={onClose} aria-label="Закрыть"><span style={{ display: 'inline-flex', verticalAlign: 'middle', position: 'relative', top: 1 }}><IClose size={20} /></span></button>
-    </div>
+        <button className="btn btn-accent big full" disabled={!newTitle.trim()} onClick={go}>Начать</button>
+        <button className="btn btn-ghost big full" onClick={onClose} aria-label="Закрыть"><span style={{ display: 'inline-flex', verticalAlign: 'middle', position: 'relative', top: 1 }}><IClose size={20} /></span></button>
+      </div>
     </div>
   );
 }
