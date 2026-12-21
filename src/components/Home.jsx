@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { isStale, plural } from '../lib/time.js';
 import { tempoAdvice, fitTag, WEIGHTS, SLEEP_OPTS, ENERGY_OPTS } from '../lib/tempo.js';
-import { TempoFace } from './Icons.jsx';
+import { TempoFace, IClose } from './Icons.jsx';
 import Post from './Post.jsx';
 
 const LATER_KEY = 'pd-checkin-later'; // дата, когда окно уже показывали
@@ -218,7 +218,7 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
         </div>
       )}
       <button className="btn btn-accent big full mt14" onClick={() => onStart()}>Новая задача</button>
-      <button className="btn btn-ghost full mt8" onClick={onClose}>Закрыть</button>
+      <button className="btn btn-ghost full mt8" onClick={onClose} aria-label="Закрыть"><IClose size={20} /></button>
     </div>
     </div>
   );
