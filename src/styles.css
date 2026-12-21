@@ -451,3 +451,4 @@ html, body { overflow-x: clip; }
 .start-input:focus { box-shadow: inset 0 1px 0 var(--glassHi); }
 .start-inner .btn-accent:disabled { opacity: 1; }
 .start-close { background: transparent; border: 1px solid var(--border2); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.start-input:focus + .start-ph .start-caret { display: none; }

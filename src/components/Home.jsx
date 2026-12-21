@@ -192,7 +192,7 @@ export function StartSheet({ checkin, onReset, onStart, onClose }) {
         <div id="start-title" className="start-title">Что будем делать сегодня?</div>
         <div className="body muted">Ничто так не ворует энергию, как задача, которая давно откладывается. Давай сделаем ее сегодня и вдохновим других любителей откладывать!</div>
         <div className="start-field mt8">
-          <input className="input start-input" autoFocus value={newTitle} maxLength={140} onChange={(e) => setNewTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') go(); }} aria-label="Название задачи" />
+          <input className="input start-input" autoComplete="off" value={newTitle} maxLength={140} onChange={(e) => setNewTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') go(); }} aria-label="Название задачи" />
           {!newTitle && <span className="start-ph" aria-hidden="true">{typed}<span className="start-caret" /></span>}
         </div>
         <button className="btn btn-accent big full" disabled={!newTitle.trim()} onClick={go}>Начать</button>
