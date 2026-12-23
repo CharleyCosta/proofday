@@ -167,10 +167,14 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
 
       <div className="post-body">
         <div className="post-title grow">{task.title}</div>
-        <button className="shot" onClick={() => (done ? setBoth(true) : setVideo({ path: task.start_video_path, label: before }))} aria-label={done ? 'Смотреть «До» и «После»' : 'Смотреть «До»'}>
-          <Preview path={task.start_video_path} /><span className="shot-tag">До</span>
-          {done && <span className="shot-check"><ICheck size={11} sw={3.4} /></span>}
-        </button>
+        {done
+          ? <button className="stack" onClick={() => setBoth(true)} aria-label="Смотреть «До» и «После»">
+              <span className="shot back"><Preview path={task.proof_video_path} /></span>
+              <span className="shot front"><Preview path={task.start_video_path} /><span className="shot-tag">До</span><span className="shot-check"><ICheck size={11} sw={3.4} /></span></span>
+            </button>
+          : <button className="shot" onClick={() => setVideo({ path: task.start_video_path, label: before })} aria-label="Смотреть «До»">
+              <Preview path={task.start_video_path} /><span className="shot-tag">До</span>
+            </button>}
       </div>
 
       {!done && <div className="post-foot">
