@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { openCamera, pickFormat, record, snapshot, startCompositor, applyZoom, applyExposure, focusAt, MIN_SEC, MAX_SEC } from '../lib/camera.js';
-import { WEIGHTS } from '../lib/tempo.js';
 import { IClose, IFlip, ISun, ICheck } from './Icons.jsx';
 import { ProofSheet, DoneAnim } from './ProofSheet.jsx';
 import { isPhoto } from '../lib/camera.js';
@@ -60,7 +59,7 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
   const [clip, setClip] = useState(null);
   const [clipUrl, setClipUrl] = useState('');
   const [title, setTitle] = useState(preset?.title || '');
-  const [weight, setWeight] = useState(preset?.weight || 'medium');
+  const weight = preset?.weight || 'medium'; // выбора сложности нет (убран по просьбе владельца)
   const [visibility, setVisibility] = useState('public');
   const feel = null;
   const [feelNote, setFeelNote] = useState('');
@@ -241,12 +240,6 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
           <div className="col gap10">
             <label className="label" htmlFor="rec-title">Какая задача?</label>
             <input id="rec-title" className="input" value={title} maxLength={140} onChange={(e) => setTitle(e.target.value)} placeholder="Например: разобрать почту" />
-            <div className="label">Насколько тяжёлая?</div>
-            <div className="grid3">
-              {Object.entries(WEIGHTS).map(([k, w]) => (
-                <button key={k} className={'opt' + (weight === k ? ' on' : '')} onClick={() => setWeight(k)}>{w.label}</button>
-              ))}
-            </div>
             <div className="label">Кто увидит?</div>
             <div className="grid2">
               <button className={'opt' + (visibility === 'public' ? ' on' : '')} onClick={() => setVisibility('public')}>Всем</button>
