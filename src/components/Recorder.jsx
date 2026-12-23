@@ -3,6 +3,8 @@ import { api } from '../lib/api.js';
 import { openCamera, pickFormat, record, snapshot, startCompositor, applyZoom, applyExposure, focusAt, MIN_SEC, MAX_SEC } from '../lib/camera.js';
 import { WEIGHTS } from '../lib/tempo.js';
 import { IClose, IFlip, ISun, ICheck } from './Icons.jsx';
+import { ProofSheet, DoneAnim } from './ProofSheet.jsx';
+import { isPhoto } from '../lib/camera.js';
 
 // mode: 'start' — новая задача; 'proof' — пруф для задачи task.
 const MEDIA_KEY = 'pd-media';
@@ -50,7 +52,10 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
   useEffect(() => { if (!focus) return; const t = setTimeout(() => setFocus(null), 1200); return () => clearTimeout(t); }, [focus]);
   const [camError, setCamError] = useState('');
   const [camReady, setCamReady] = useState(false);
-  const [phase, setPhase] = useState('idle'); // idle | recording | review | saving
+  const [phase, setPhase] = useState(proof ? 'sheet' : 'idle'); // sheet | idle | recording | confirm | review | saving | done
+  const beforeRef = useRef(null), afterRef = useRef(null), beforeUrl = useRef('');
+  const [anim, setAnim] = useState(null);
+  const sheet = proof && (phase === 'sheet' || phase === 'saving' || phase === 'done');
   const [sec, setSec] = useState(0);
   const [clip, setClip] = useState(null);
   const [clipUrl, setClipUrl] = useState('');
@@ -66,6 +71,7 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
   const photo = media === 'photo';
 
   useEffect(() => {
+    if (sheet) return; // на экране «До / После» камера выключена
     let stopDraw = () => {};
     let cancelled = false;
     (async () => {
@@ -93,7 +99,7 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
       }
     })();
     return () => { cancelled = true; setCamReady(false); stopDraw(); streamRef.current?.getTracks().forEach((t) => t.stop()); };
-  }, [facing]);
+  }, [facing, sheet]);
 
   useEffect(() => () => clipUrl && URL.revokeObjectURL(clipUrl), [clipUrl]);
 
@@ -114,6 +120,7 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
   const stop = () => { if (recRef.current && recRef.current.elapsed() >= MIN_SEC) recRef.current.stop(); };
   const retake = () => { setClip(null); setClipUrl(''); setPhase('idle'); setSec(0); };
 
+  const shootAfter = () => { setError(''); setCamError(''); retake(); };
   const submit = async () => {
     setPhase('saving'); setError('');
     try {
@@ -121,10 +128,13 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
       const saved = proof
         ? await api.completeTask(task.id, { video, sec: clip.sec, feel, feel_note: feelNote.trim() || null })
         : await api.createTask({ title: title.trim() || 'Задача без названия', weight, visibility, video, sec: clip.sec });
-      onDone(saved);
+      if (!proof) return onDone(saved);
+      const rect = (r) => r.current.getBoundingClientRect();
+      setAnim({ saved, from: [rect(beforeRef), rect(afterRef)] });
+      setPhase('done');
     } catch (e) {
       setError('Не получилось сохранить: ' + e.message + '. Попробуй ещё раз.');
-      setPhase('review');
+      setPhase(proof ? 'sheet' : 'review');
     }
   };
 
@@ -136,6 +146,15 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
   const short = proof ? `${what}, как стало: готовый результат.` : `${what}, с чего начинаешь: пустой лист, гора посуды, кроссовки у двери.`;
   const zoomPill = [1, 2, 3].reduce((a, n) => (Math.abs(n - zoom) < Math.abs(a - zoom) ? n : a), 1);
   const fmt = (v) => (v > 0 ? '+' : '') + v.toFixed(1);
+
+  if (sheet) return (
+    <>
+      <ProofSheet task={task} clip={clip} clipUrl={clipUrl} note={feelNote} setNote={setFeelNote} saving={phase !== 'sheet'} error={error}
+        onShoot={shootAfter} onSubmit={submit} onClose={onClose} beforeRef={beforeRef} afterRef={afterRef} onBeforeUrl={(u) => { beforeUrl.current = u; }} />
+      {anim && <DoneAnim task={{ ...task, ...anim.saved }} from={anim.from} onEnd={() => onDone(anim.saved)}
+        before={{ url: beforeUrl.current, photo: isPhoto(task.start_video_path) }} after={{ url: clipUrl, photo: clip.type.startsWith('image/') }} />}
+    </>
+  );
 
   return (
     <div className="screen">
@@ -160,13 +179,13 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
           {phase === 'confirm' && (
             <div className="cf-confirm">
               <button className="cf-big" onClick={retake} aria-label="Переснять"><IClose size={26} /></button>
-              <button className="cf-big ok" onClick={() => setPhase('review')} aria-label="Оставить"><ICheck size={28} sw={2.4} /></button>
+              <button className="cf-big ok" onClick={() => setPhase(proof ? 'sheet' : 'review')} aria-label="Оставить"><ICheck size={28} sw={2.4} /></button>
             </div>
           )}
           {camOn && (
             <>
               <div className="cf-top">
-                <button className="cf-btn" onClick={onClose} aria-label="Закрыть"><IClose size={18} /></button>
+                <button className="cf-btn" onClick={proof ? () => { retake(); setPhase('sheet'); } : onClose} aria-label="Закрыть"><IClose size={18} /></button>
                 {phase === 'recording'
                   ? <div className="cf-rec"><span className="dot" />REC {sec}с / {MAX_SEC}с</div>
                   : camReady && !camError && (
@@ -237,24 +256,13 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
           </div>
         )}
 
-        {(phase === 'review' || phase === 'saving') && proof && (
-          <div className="col gap10">
-            <label className="feel-q" htmlFor="rec-feel">Как прошло?</label>
-            <textarea id="rec-feel" className="input start-input feel-input" value={feelNote} maxLength={140} onChange={(e) => setFeelNote(e.target.value)} placeholder="Как вы себя чувствовали во время выполнения задачи?" />
-          </div>
-        )}
-
         {(phase === 'review' || phase === 'saving') && (
-          proof
-            ? <button className="btn btn-accent big full btn-ic" onClick={submit} disabled={phase === 'saving'}>
-                {phase === 'saving' ? 'Сохраняю…' : <><ICheck size={18} sw={2.4} /> Завершить задачу</>}
-              </button>
-            : <div className="grid12">
-                <button className="btn btn-ghost big" onClick={retake} disabled={phase === 'saving'}>Переснять</button>
-                <button className="btn btn-accent big" onClick={submit} disabled={phase === 'saving'}>
-                  {phase === 'saving' ? 'Сохраняю…' : 'Опубликовать'}
-                </button>
-              </div>
+          <div className="grid12">
+            <button className="btn btn-ghost big" onClick={retake} disabled={phase === 'saving'}>Переснять</button>
+            <button className="btn btn-accent big" onClick={submit} disabled={phase === 'saving'}>
+              {phase === 'saving' ? 'Сохраняю…' : 'Опубликовать'}
+            </button>
+          </div>
         )}
         {error && !full && <div className="error">{error}</div>}
       </div>
