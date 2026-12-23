@@ -31,7 +31,7 @@ export function TempoFace({ mood = 'calm', size = 56 }) {
 export function Avatar({ profile, size = 36, ring }) {
   const letter = (profile?.name || profile?.handle || '?').trim().charAt(0).toUpperCase();
   return (
-    <div className="avatar" style={{ width: size, height: size, fontSize: size * 0.4, background: profile?.avatar_color || '#8FD3FF', boxShadow: ring ? `0 0 0 2px var(--bg), 0 0 0 4px ${ring}` : 'none' }}>
+    <div className="avatar" style={{ width: size, height: size, fontSize: size * 0.4, boxShadow: ring ? `0 0 0 2px var(--bg), 0 0 0 4px ${ring}` : 'none' }}>
       {letter}
     </div>
   );

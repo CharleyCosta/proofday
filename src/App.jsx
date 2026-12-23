@@ -38,12 +38,10 @@ export default function App() {
     const t = setInterval(check, 60000);
     return () => clearInterval(t);
   }, [me]);
-  const [showDur, setShowDurState] = useState(store.get('pd-show-dur', false));
   const [reloadKey, setReloadKey] = useState(0);
   const [toast, setToast] = useState('');
 
   useEffect(() => { applyTheme(themeKey); store.set('pd-theme-v2', themeKey); }, [themeKey]);
-  const setShowDur = (v) => { setShowDurState(v); store.set('pd-show-dur', v); };
 
   useEffect(() => {
     api.session().then(setUser);
@@ -109,7 +107,7 @@ export default function App() {
             </header>
           )}
           {screen.name === 'home' && (
-            <Home me={me} followingIds={followingIds} paused={startPick} showDur={showDur} reloadKey={reloadKey}
+            <Home me={me} followingIds={followingIds} paused={startPick} reloadKey={reloadKey}
               onStart={startTask} onFinish={finishTask} onOpenProfile={(id) => go({ name: 'profile', id })} onChanged={() => setReloadKey((k) => k + 1)} />
           )}
           {screen.name === 'search' && <Search me={me} followingIds={followingIds} onToggleFollow={toggleFollow} onOpenProfile={(id) => go({ name: 'profile', id })} />}
@@ -117,7 +115,7 @@ export default function App() {
           {screen.name === 'profile' && (
             <Profile key={screen.id} userId={screen.id} me={me} isFollowing={followingIds.includes(screen.id)} onToggleFollow={toggleFollow}
               onBack={back} onFinish={finishTask} onStart={startTask} onOpenProfile={(id) => id !== screen.id && go({ name: 'profile', id })}
-              showDur={showDur} onProfileSaved={setMe}
+              onProfileSaved={setMe}
               onSignOut={() => api.signOut()} reloadKey={reloadKey} />
           )}
           <nav className="nav">

@@ -224,7 +224,7 @@ function Pulse({ pulse }) {
   );
 }
 
-export default function Home({ me, followingIds, paused, showDur, reloadKey, onStart, onFinish, onOpenProfile, onChanged }) {
+export default function Home({ me, followingIds, paused, reloadKey, onStart, onFinish, onOpenProfile, onChanged }) {
   const [tab, setTab] = useState('foryou');
   const [tasks, setTasks] = useState(null);
   const [pulse, setPulse] = useState(null);
@@ -270,6 +270,12 @@ export default function Home({ me, followingIds, paused, showDur, reloadKey, onS
     setTasks((ts) => ts.map((t) => t.id === task.id ? { ...t, likes: [...t.likes.filter((l) => l.user_id !== me.id), ...(kind ? [{ user_id: me.id, kind, profile: me }] : [])] } : t));
     api.react(task.id, kind).catch(() => onChanged());
   };
+  const pause = async (task, on) => {
+    const set = (v) => setTasks((ts) => ts.map((t) => t.id === task.id ? { ...t, paused_at: v } : t));
+    set(on ? new Date().toISOString() : null);
+    try { await api.setPaused(task.id, on); api.pulse().then(setPulse).catch(() => {}); }
+    catch { set(task.paused_at || null); window.alert('Не получилось. Пауза пока не включена в базе.'); }
+  };
   const visible = (tasks || []).filter((t) => !isStale(t));
 
   return (
@@ -290,7 +296,7 @@ export default function Home({ me, followingIds, paused, showDur, reloadKey, onS
             <div className="muted pad center">{tab === 'following' ? 'Подпишись на кого-нибудь в поиске — их задачи появятся здесь.' : 'Пока пусто. Начни первую задачу!'}</div>
           )}
           {visible.map((t) => (
-            <Post key={t.id} task={t} me={me.id} showDur={showDur} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={() => onStart()} onFinish={onFinish} />
+            <Post key={t.id} task={t} me={me.id} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={() => onStart()} onFinish={onFinish} onPause={pause} />
           ))}
         </div>
       </div>

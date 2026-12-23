@@ -4,7 +4,7 @@ export const WEIGHTS = {
   hard: { label: 'Сложная', dots: '●●●', n: 2 },
 };
 
-export const FEELS = { hard: 'Через «не хочу»', ok: 'Нормально', joy: 'В кайф' };
+export const FEELS = { joy: 'Легко', ok: 'Нормально', hard: 'Тяжело' };
 
 export const FEEL_HINT = {
   hard: 'Сделать через «не хочу» — это и есть дисциплина. Кайф не обязателен: мышца растёт именно от сопротивления. Засчитано с уважением.',

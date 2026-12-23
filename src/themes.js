@@ -13,4 +13,4 @@ export function applyTheme(key) {
   return th;
 }
 
-export const AVATAR_COLORS = ['#8FD3FF', '#FFB86B', '#D7A8FF', '#9BE8B4', '#FF9EC4', '#FFE08A', '#A8C5FF', '#C8F05A'];
+

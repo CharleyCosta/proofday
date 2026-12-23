@@ -62,7 +62,9 @@ function supabaseApi() {
     async pulse() {
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const dayAgo = new Date(Date.now() - 86400000).toISOString();
-      const live = await sb.from('tasks').select('id', { count: 'exact', head: true }).is('done_at', null).gte('started_at', dayAgo);
+      const liveQ = () => sb.from('tasks').select('id', { count: 'exact', head: true }).is('done_at', null).gte('started_at', dayAgo);
+      let live = await liveQ().is('paused_at', null);
+      if (live.error || live.count === null) live = await liveQ(); // в базе ещё нет колонки paused_at
       const done = await sb.from('tasks').select('id', { count: 'exact', head: true }).gte('done_at', today.toISOString());
       const recent = check(await sb.from('tasks').select('title, done_at, profile:profiles!tasks_user_id_fkey(handle)').not('done_at', 'is', null).order('done_at', { ascending: false }).limit(8));
       return { live: live.count || 0, doneToday: done.count || 0, recent };
@@ -79,6 +81,9 @@ function supabaseApi() {
       const path = `${id}/${crypto.randomUUID()}-proof.${video.ext}`;
       check(await sb.storage.from('videos').upload(path, video.blob, { contentType: video.type }));
       return check(await sb.from('tasks').update({ proof_video_path: path, proof_video_sec: sec, feel, feel_note, done_at: new Date().toISOString() }).eq('id', taskId).select(TASK_SELECT).single());
+    },
+    async setPaused(taskId, paused) {
+      check(await sb.from('tasks').update({ paused_at: paused ? new Date().toISOString() : null }).eq('id', taskId));
     },
     async deleteTask(task) {
       const paths = [task.start_video_path, task.proof_video_path].filter(Boolean);
@@ -209,7 +214,7 @@ function demoApi() {
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const vis = db.tasks.filter(visible);
       return {
-        live: vis.filter((t) => !t.done_at && Date.now() - new Date(t.started_at) < 86400000).length,
+        live: vis.filter((t) => !t.done_at && !t.paused_at && Date.now() - new Date(t.started_at) < 86400000).length,
         doneToday: vis.filter((t) => t.done_at && new Date(t.done_at) >= today).length,
         recent: vis.filter((t) => t.done_at).sort((a, b) => b.done_at.localeCompare(a.done_at)).slice(0, 8).map((t) => ({ title: t.title, done_at: t.done_at, profile: { handle: prof(t.user_id)?.handle } })),
       };
@@ -231,6 +236,7 @@ function demoApi() {
       Object.assign(t, { proof_video_path: path, proof_video_sec: sec, feel, feel_note, done_at: new Date().toISOString() });
       save(); return full(t);
     },
+    async setPaused(taskId, paused) { const t = db.tasks.find((x) => x.id === taskId); if (t) { t.paused_at = paused ? new Date().toISOString() : null; save(); } },
     async deleteTask(task) { db.tasks = db.tasks.filter((t) => t.id !== task.id); save(); },
     async videoUrl(path) {
       if (!path) return null;

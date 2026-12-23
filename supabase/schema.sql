@@ -66,6 +66,9 @@ create table if not exists public.backlog (
   created_at timestamptz not null default now()
 );
 
+-- Пауза: задача отложена, не «в деле».
+alter table public.tasks add column if not exists paused_at timestamptz;
+
 -- «Друзья» = взаимная подписка.
 create or replace function public.are_friends(a uuid, b uuid)
 returns boolean language sql stable security definer set search_path = public as $$

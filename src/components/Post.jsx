@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
-import { ago, hm, shortDate, duration, finishOpensAt } from '../lib/time.js';
-import { FEELS } from '../lib/tempo.js';
+import { ago, hm, shortDate, finishOpensAt } from '../lib/time.js';
 import { isPhoto } from '../lib/camera.js';
 import { Avatar, ICheck, IPlay, IPhoto, IClose } from './Icons.jsx';
 import { REACTIONS, reactionLabel } from '../lib/reactions.js';
@@ -81,10 +80,25 @@ export function VideoModal({ path, label, onClose }) {
   );
 }
 
-export default function Post({ task, me, showDur, onOpenProfile, onReact, onStartOwn, onFinish, onDelete }) {
+function Preview({ path }) {
+  const [url, setUrl] = useState(null);
+  useEffect(() => { let on = true; api.videoUrl(path).then((u) => on && setUrl(u)).catch(() => {}); return () => { on = false; }; }, [path]);
+  if (!url) return isPhoto(path) ? <IPhoto size={16} /> : <IPlay />;
+  return isPhoto(path)
+    ? <img src={url} className="thumb-media" alt="" />
+    : <><video src={url + '#t=0.1'} className="thumb-media" muted playsInline preload="metadata" /><span className="thumb-play"><IPlay size={12} /></span></>;
+}
+
+const WAS = { joy: 'было легко', ok: 'было нормально', hard: 'было тяжело' };
+const IPause = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>;
+const IResume = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" /></svg>;
+
+export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onFinish, onPause, onDelete }) {
   const [video, setVideo] = useState(null);
+  const [menu, setMenu] = useState(false);
   const mine = task.user_id === me;
   const done = !!task.done_at;
+  const onHold = !done && !!task.paused_at;
   const started = new Date(task.started_at);
   const opensAt = finishOpensAt(task);
   const [canFinish, setCanFinish] = useState(() => Date.now() >= opensAt.getTime());
@@ -95,52 +109,63 @@ export default function Post({ task, me, showDur, onOpenProfile, onReact, onStar
     return () => clearTimeout(t);
   }, [done, mine, canFinish, opensAt.getTime()]);
 
+  const shot = (path, tag, label, big) => (
+    <button className={big ? 'shot big' : 'shot'} onClick={() => setVideo({ path, label })} aria-label={'Смотреть «' + tag + '»'}>
+      <Preview path={path} /><span className="shot-tag">{tag}</span>
+    </button>
+  );
+  const before = 'До · ' + hm(started) + ' · ' + shortDate(started);
+
   return (
     <article className="post">
-      <div className="row gap12">
-        <div className="thread-col">
-          <button className="plain" onClick={() => onOpenProfile(task.user_id)} aria-label={'Профиль ' + task.profile?.handle}>
-            <Avatar profile={task.profile} />
-          </button>
-          {done && <div className="thread-line" />}
-        </div>
-        <div className="grow" style={{ paddingBottom: 6 }}>
-          <div className="row gap6 small">
+      <div className="post-head">
+        <button className="plain" onClick={() => onOpenProfile(task.user_id)} aria-label={'Профиль ' + task.profile?.handle}>
+          <Avatar profile={task.profile} size={40} />
+        </button>
+        <div className="grow">
+          <div className="small">
             <button className="plain strong" onClick={() => onOpenProfile(task.user_id)}>{task.profile?.handle}</button>
-            <span className="muted2">· {ago(task.started_at)}</span>
-            <span className="muted2 tiny" style={{ marginLeft: 'auto' }}>{task.visibility === 'public' ? 'Всем' : 'Друзьям'}</span>
+            <span className="muted2"> · {ago(task.started_at)}{task.visibility === 'friends' ? ' · друзьям' : ''}</span>
           </div>
-          <div className="row gap12" style={{ alignItems: 'flex-start', marginTop: 4 }}>
-            <div className="grow">
-              {!done && <div className="live-text"><span className="dot" />В процессе · начал в {hm(started)}</div>}
-              <div className="post-title">{task.title}</div>
-            </div>
-            <button className="thumb" onClick={() => setVideo({ path: task.start_video_path, label: 'Старт · ' + hm(started) + ' · ' + shortDate(started) })} aria-label="Смотреть старт">
-              {isPhoto(task.start_video_path) ? <IPhoto size={16} /> : <IPlay />}<span className="thumb-time">{hm(started)}</span>
+          <div className="post-status">
+            <span className={'st-dot' + (done ? ' done' : onHold ? ' hold' : '')} />
+            {done ? 'Завершено' + (WAS[task.feel] ? ' · ' + WAS[task.feel] : '') : onHold ? 'На паузе' : 'В процессе'}
+          </div>
+        </div>
+        {mine && onDelete && (
+          <div className="post-menu">
+            <button className="more-btn" onClick={() => setMenu(!menu)} aria-label="Ещё" aria-expanded={menu}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
             </button>
+            {menu && <><div className="menu-back" onClick={() => setMenu(false)} /><button className="menu-pop" onClick={() => { setMenu(false); onDelete(task); }}>Удалить</button></>}
           </div>
-          {(!done || (mine && onDelete)) && <div className="row gap2 actions">
-            {!done && !mine && <button className="chip-btn accent-outline" onClick={onStartOwn}>Я тоже начну</button>}
-            {!done && mine && (canFinish
-              ? <button className="chip-btn accent" onClick={() => onFinish(task)}>Готово? Снять пруф</button>
-              : <button className="chip-btn ghost" disabled title="Закрыть задачу можно через 2 минуты после начала">Закрыть можно с {hm(opensAt)}</button>)}
-            {mine && onDelete && <button className="act muted2 tiny" style={{ marginLeft: done ? 'auto' : 8 }} onClick={() => onDelete(task)}>Удалить</button>}
-          </div>}
-        </div>
+        )}
       </div>
-      {done && (
-        <div className="row gap12 proof-row">
-          <div className="thread-col"><div className="check-dot"><ICheck size={14} /></div></div>
-          <div className="grow">
-            <div className="accent strong">{showDur ? 'Сделано за ' + duration(task.started_at, task.done_at) : 'Сделано'}</div>
-            <div className="muted2 tiny">в {hm(new Date(task.done_at))} · подтверждено {isPhoto(task.proof_video_path) ? 'фото' : 'видео'}</div>
-            {task.feel && <div className={'feel-chip' + (task.feel === 'hard' ? ' warm' : '')}>{FEELS[task.feel]}</div>}
-            {task.feel_note && <div className="feel-note">«{task.feel_note}»</div>}
-            <Reactions task={task} me={me} onReact={onReact} onOpenProfile={onOpenProfile} />
-          </div>
-          <button className="thumb small" onClick={() => setVideo({ path: task.proof_video_path, label: 'Пруф' })} aria-label="Смотреть пруф">{isPhoto(task.proof_video_path) ? <IPhoto size={14} /> : <IPlay size={12} />}</button>
+
+      {!done && <>
+        <div className="post-body">
+          <div className="post-title grow">{task.title}</div>
+          {shot(task.start_video_path, 'До', before)}
         </div>
-      )}
+        <div className="post-foot">
+          {mine ? <>
+            {onPause && <button className="pause-btn" onClick={() => onPause(task, !onHold)}>{onHold ? <><IResume /> Продолжить</> : <><IPause /> Пауза</>}</button>}
+            {canFinish
+              ? <button className="finish-btn" onClick={() => onFinish(task)}><ICheck size={16} sw={2.4} /> Завершить</button>
+              : <button className="finish-btn wait" disabled title="Закрыть задачу можно через 2 минуты после начала">Закрыть можно с {hm(opensAt)}</button>}
+          </> : <button className="finish-btn" onClick={onStartOwn}>Я тоже начну</button>}
+        </div>
+      </>}
+
+      {done && <>
+        <div className="post-title">{task.title}</div>
+        <div className="post-shots">
+          {shot(task.start_video_path, 'До', before, true)}
+          {shot(task.proof_video_path, 'После', 'После · ' + hm(new Date(task.done_at)) + ' · ' + shortDate(new Date(task.done_at)), true)}
+        </div>
+        {task.feel_note && <div className="post-note">«{task.feel_note}»</div>}
+        <Reactions task={task} me={me} onReact={onReact} onOpenProfile={onOpenProfile} />
+      </>}
       {video && <VideoModal {...video} onClose={() => setVideo(null)} />}
     </article>
   );

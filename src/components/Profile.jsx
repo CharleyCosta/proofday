@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api.js';
 import { dayKey, isStale, plural } from '../lib/time.js';
-import { AVATAR_COLORS } from '../themes.js';
 import { Avatar, IBack } from './Icons.jsx';
 import Post from './Post.jsx';
 
@@ -33,14 +32,14 @@ function stats(tasks) {
 
 const HEAT = ['var(--divider)', 'color-mix(in srgb, var(--accent) 35%, var(--surface))', 'color-mix(in srgb, var(--accent) 65%, var(--surface))', 'var(--accent)'];
 
-export default function Profile({ userId, me, isFollowing, onToggleFollow, onBack, onFinish, onOpenProfile, onStart, showDur, onProfileSaved, onSignOut, reloadKey }) {
+export default function Profile({ userId, me, isFollowing, onToggleFollow, onBack, onFinish, onOpenProfile, onStart, onProfileSaved, onSignOut, reloadKey }) {
   const isMe = userId === me.id;
   const [profile, setProfile] = useState(isMe ? me : null);
   const [tasks, setTasks] = useState(null);
   const [counts, setCounts] = useState({ followers: 0, following: 0 });
   const [tab, setTab] = useState('all');
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState({ name: me.name, bio: me.bio, avatar_color: me.avatar_color });
+  const [form, setForm] = useState({ name: me.name, bio: me.bio });
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -51,7 +50,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
   }, [userId, reloadKey, isFollowing, me]);
 
   const st = useMemo(() => stats(tasks || []), [tasks]);
-  const live = (tasks || []).find((t) => !t.done_at && !isStale(t));
+  const live = (tasks || []).find((t) => !t.done_at && !t.paused_at && !isStale(t));
   const list = (tasks || []).filter((t) => (tab === 'all' || t.done_at) && (isMe || !isStale(t)));
 
   const react = (task, kind) => {
@@ -63,12 +62,18 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
     await api.deleteTask(task);
     setTasks((ts) => ts.filter((t) => t.id !== task.id));
   };
+  const pause = async (task, on) => {
+    const set = (v) => setTasks((ts) => ts.map((t) => t.id === task.id ? { ...t, paused_at: v } : t));
+    set(on ? new Date().toISOString() : null);
+    try { await api.setPaused(task.id, on); }
+    catch { set(task.paused_at || null); window.alert('Не получилось. Пауза пока не включена в базе.'); }
+  };
   const share = async () => {
     const url = location.origin + '/?u=' + profile.handle;
     try { if (navigator.share) await navigator.share({ title: 'ProofDay — @' + profile.handle, url }); else { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } } catch { /* отменено */ }
   };
   const saveEdit = async () => {
-    const saved = await api.saveProfile({ handle: me.handle, name: form.name.trim() || me.name, bio: form.bio.trim(), avatar_color: form.avatar_color });
+    const saved = await api.saveProfile({ handle: me.handle, name: form.name.trim() || me.name, bio: form.bio.trim() });
     onProfileSaved(saved); setEditing(false);
   };
 
@@ -118,10 +123,6 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
             <input id="ed-name" className="input" value={form.name} maxLength={40} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <label className="label" htmlFor="ed-bio">О себе</label>
             <input id="ed-bio" className="input" value={form.bio} maxLength={160} onChange={(e) => setForm({ ...form, bio: e.target.value })} />
-            <div className="label">Цвет аватарки</div>
-            <div className="row gap8 wrap">
-              {AVATAR_COLORS.map((c) => <button key={c} className="swatch" aria-label={'Цвет ' + c} style={{ background: c, outline: form.avatar_color === c ? '2px solid var(--text)' : 'none' }} onClick={() => setForm({ ...form, avatar_color: c })} />)}
-            </div>
             <button className="btn btn-accent mt8" onClick={saveEdit}>Сохранить</button>
           </div>
         )}
@@ -134,7 +135,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
       {!tasks && <div className="muted pad center">Загружаю…</div>}
       {tasks && list.length === 0 && <div className="muted pad center">{isMe ? 'Здесь появятся твои задачи. Начни первую!' : 'Пока нет задач.'}</div>}
       {list.map((t) => (
-        <Post key={t.id} task={t} me={me.id} showDur={showDur} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={() => onStart()} onFinish={onFinish} onDelete={isMe ? remove : null} />
+        <Post key={t.id} task={t} me={me.id} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={() => onStart()} onFinish={onFinish} onPause={isMe ? pause : null} onDelete={isMe ? remove : null} />
       ))}
 
       {isMe && (

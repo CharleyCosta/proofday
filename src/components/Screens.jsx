@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, DEMO } from '../lib/api.js';
 import { ago } from '../lib/time.js';
-import { AVATAR_COLORS } from '../themes.js';
 import { Avatar, IEye, IEyeOff } from './Icons.jsx';
 import LogoMark from './LogoMark.jsx';
 import { CHANGELOG, newsUnread, markNewsRead, markHeartSeen, heartSeenAt, fmtDay } from '../lib/changelog.js';
@@ -157,7 +156,6 @@ export function Onboarding({ onSaved, onSignOut }) {
   const [handle, setHandle] = useState('');
   const [name, setName] = useState('');
   const [bio, setBio] = useState('');
-  const [color, setColor] = useState(AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)]);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const clean = handle.toLowerCase().replace(/[^a-z0-9._]/g, '');
@@ -166,7 +164,7 @@ export function Onboarding({ onSaved, onSignOut }) {
     e.preventDefault();
     if (clean.length < 3) return setMsg('Ник — минимум 3 символа: латиница, цифры, точка или _.');
     setBusy(true); setMsg('');
-    try { onSaved(await api.saveProfile({ handle: clean, name: name.trim() || clean, bio: bio.trim(), avatar_color: color })); }
+    try { onSaved(await api.saveProfile({ handle: clean, name: name.trim() || clean, bio: bio.trim() })); }
     catch (err) { setMsg(err.message.includes('duplicate') || err.message.includes('unique') ? 'Этот ник уже занят, выбери другой.' : 'Ошибка: ' + err.message); }
     setBusy(false);
   };
@@ -181,10 +179,6 @@ export function Onboarding({ onSaved, onSignOut }) {
         <input id="ob-name" className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="Как тебя называть" />
         <label className="label" htmlFor="ob-bio">О себе (по желанию)</label>
         <input id="ob-bio" className="input" value={bio} maxLength={160} onChange={(e) => setBio(e.target.value)} placeholder="Например: борюсь с прокрастинацией публично" />
-        <div className="label">Цвет аватарки</div>
-        <div className="row gap8 wrap">
-          {AVATAR_COLORS.map((c) => <button type="button" key={c} className="swatch" aria-label={'Цвет ' + c} style={{ background: c, outline: color === c ? '2px solid var(--text)' : 'none' }} onClick={() => setColor(c)} />)}
-        </div>
         <button className="btn btn-accent big full" disabled={busy}>{busy ? 'Сохраняю…' : 'Готово'}</button>
         {msg && <div className="error">{msg}</div>}
         <button type="button" className="link-btn" onClick={onSignOut}>Выйти</button>

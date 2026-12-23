@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { openCamera, pickFormat, record, snapshot, startCompositor, applyZoom, applyExposure, focusAt, MIN_SEC, MAX_SEC } from '../lib/camera.js';
-import { WEIGHTS, FEELS, FEEL_HINT } from '../lib/tempo.js';
-import { IClose, IFlip, ISun, ICheck, TempoFace } from './Icons.jsx';
+import { WEIGHTS, FEELS } from '../lib/tempo.js';
+import { IClose, IFlip, ISun, ICheck } from './Icons.jsx';
 
 // mode: 'start' — новая задача; 'proof' — пруф для задачи task.
 const MEDIA_KEY = 'pd-media';
@@ -239,25 +239,27 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
 
         {(phase === 'review' || phase === 'saving') && proof && (
           <div className="col gap10">
-            <div className="label">Как это было по ощущениям?</div>
+            <label className="feel-q" htmlFor="rec-feel">Как прошло?</label>
             <div className="grid3">
               {Object.entries(FEELS).map(([k, label]) => (
-                <button key={k} className={'opt' + (feel === k ? ' on' : '')} onClick={() => setFeel(k)}>{label}</button>
+                <button key={k} className={'opt' + (feel === k ? ' on' : '')} aria-pressed={feel === k} onClick={() => setFeel(feel === k ? null : k)}>{label}</button>
               ))}
             </div>
-            {feel && <div className="tempo-hint"><TempoFace size={28} mood="happy" /><div>{FEEL_HINT[feel]}</div></div>}
-            <label className="label" htmlFor="rec-feel">Пара слов о том, как шло (по желанию)</label>
-            <input id="rec-feel" className="input" value={feelNote} maxLength={140} onChange={(e) => setFeelNote(e.target.value)} placeholder="Например: первые 10 минут было мерзко, потом втянулся" />
+            <input id="rec-feel" className="input start-input" value={feelNote} maxLength={140} onChange={(e) => setFeelNote(e.target.value)} placeholder="Пара слов (по желанию)" />
           </div>
         )}
 
         {(phase === 'review' || phase === 'saving') && (
-          <div className="grid12">
-            <button className="btn btn-ghost big" onClick={retake} disabled={phase === 'saving'}>Переснять</button>
-            <button className="btn btn-accent big" onClick={submit} disabled={phase === 'saving'}>
-              {phase === 'saving' ? 'Сохраняю…' : proof ? 'Поставить галочку' : 'Опубликовать'}
-            </button>
-          </div>
+          proof
+            ? <button className="btn btn-accent big full btn-ic" onClick={submit} disabled={phase === 'saving'}>
+                {phase === 'saving' ? 'Сохраняю…' : <><ICheck size={18} sw={2.4} /> Завершить</>}
+              </button>
+            : <div className="grid12">
+                <button className="btn btn-ghost big" onClick={retake} disabled={phase === 'saving'}>Переснять</button>
+                <button className="btn btn-accent big" onClick={submit} disabled={phase === 'saving'}>
+                  {phase === 'saving' ? 'Сохраняю…' : 'Опубликовать'}
+                </button>
+              </div>
         )}
         {error && !full && <div className="error">{error}</div>}
       </div>
