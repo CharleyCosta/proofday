@@ -80,6 +80,34 @@ export function VideoModal({ path, label, onClose }) {
   );
 }
 
+function Shot({ path, label }) {
+  const [url, setUrl] = useState(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { api.videoUrl(path).then((u) => (u ? setUrl(u) : setFailed(true))).catch(() => setFailed(true)); }, [path]);
+  return (
+    <div>
+      <div className="ba-label">{label}</div>
+      {url && (isPhoto(path)
+        ? <img src={url} className="ba-media" alt={label} />
+        : <video src={url} className="ba-media" controls playsInline loop />)}
+      {!url && !failed && <div className="muted pad">Загружаю…</div>}
+      {failed && <div className="muted pad">Пруф недоступен.</div>}
+    </div>
+  );
+}
+
+function BothModal({ task, onClose }) {
+  return (
+    <div className="modal" onClick={onClose}>
+      <div className="modal-box ba-box" onClick={(e) => e.stopPropagation()}>
+        <div className="row between"><div className="h3">{task.title}</div><button className="icon-btn" onClick={onClose} aria-label="Закрыть"><IClose size={18} /></button></div>
+        <Shot path={task.start_video_path} label={'До · ' + hm(new Date(task.started_at))} />
+        <Shot path={task.proof_video_path} label={'После · ' + hm(new Date(task.done_at))} />
+      </div>
+    </div>
+  );
+}
+
 function Preview({ path }) {
   const [url, setUrl] = useState(null);
   useEffect(() => { let on = true; api.videoUrl(path).then((u) => on && setUrl(u)).catch(() => {}); return () => { on = false; }; }, [path]);
@@ -95,6 +123,7 @@ const IResume = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none
 export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onFinish, onPause, onDelete }) {
   const [video, setVideo] = useState(null);
   const [menu, setMenu] = useState(false);
+  const [both, setBoth] = useState(false);
   const mine = task.user_id === me;
   const done = !!task.done_at;
   const onHold = !done && !!task.paused_at;
@@ -108,11 +137,6 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
     return () => clearTimeout(t);
   }, [done, mine, canFinish, opensAt.getTime()]);
 
-  const shot = (path, tag, label, big) => (
-    <button className={big ? 'shot big' : 'shot'} onClick={() => setVideo({ path, label })} aria-label={'Смотреть «' + tag + '»'}>
-      <Preview path={path} /><span className="shot-tag">{tag}</span>
-    </button>
-  );
   const before = 'До · ' + hm(started) + ' · ' + shortDate(started);
 
   return (
@@ -141,30 +165,28 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
         )}
       </div>
 
-      {!done && <>
-        <div className="post-body">
-          <div className="post-title grow">{task.title}</div>
-          {shot(task.start_video_path, 'До', before)}
-        </div>
-        <div className="post-foot">
-          {mine ? <>
-            {onPause && <button className="pause-btn" onClick={() => onPause(task, !onHold)}>{onHold ? <><IResume /> Продолжить</> : <><IPause /> Пауза</>}</button>}
-            {canFinish
-              ? <button className="finish-btn" onClick={() => onFinish(task)}><ICheck size={16} sw={2.4} /> Завершить</button>
-              : <button className="finish-btn wait" disabled title="Закрыть задачу можно через 2 минуты после начала">Закрыть можно с {hm(opensAt)}</button>}
-          </> : <button className="finish-btn" onClick={onStartOwn}>Я тоже начну</button>}
-        </div>
-      </>}
+      <div className="post-body">
+        <div className="post-title grow">{task.title}</div>
+        <button className="shot" onClick={() => (done ? setBoth(true) : setVideo({ path: task.start_video_path, label: before }))} aria-label={done ? 'Смотреть «До» и «После»' : 'Смотреть «До»'}>
+          <Preview path={task.start_video_path} /><span className="shot-tag">До</span>
+          {done && <span className="shot-check"><ICheck size={11} sw={3.4} /></span>}
+        </button>
+      </div>
+
+      {!done && <div className="post-foot">
+        {mine ? <>
+          {onPause && <button className="pause-btn" onClick={() => onPause(task, !onHold)}>{onHold ? <><IResume /> Продолжить</> : <><IPause /> Пауза</>}</button>}
+          {canFinish
+            ? <button className="finish-btn" onClick={() => onFinish(task)}><ICheck size={16} sw={2.4} /> Завершить</button>
+            : <button className="finish-btn wait" disabled title="Закрыть задачу можно через 2 минуты после начала">Закрыть можно с {hm(opensAt)}</button>}
+        </> : <button className="finish-btn" onClick={onStartOwn}>Я тоже начну</button>}
+      </div>}
 
       {done && <>
-        <div className="post-title">{task.title}</div>
-        <div className="post-shots">
-          {shot(task.start_video_path, 'До', before, true)}
-          {shot(task.proof_video_path, 'После', 'После · ' + hm(new Date(task.done_at)) + ' · ' + shortDate(new Date(task.done_at)), true)}
-        </div>
         {task.feel_note && <div className="post-note">«{task.feel_note}»</div>}
         <Reactions task={task} me={me} onReact={onReact} onOpenProfile={onOpenProfile} />
       </>}
+      {both && <BothModal task={task} onClose={() => setBoth(false)} />}
       {video && <VideoModal {...video} onClose={() => setVideo(null)} />}
     </article>
   );
