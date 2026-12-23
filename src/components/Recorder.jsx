@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { openCamera, pickFormat, record, snapshot, startCompositor, applyZoom, applyExposure, focusAt, MIN_SEC, MAX_SEC } from '../lib/camera.js';
-import { WEIGHTS, FEELS } from '../lib/tempo.js';
+import { WEIGHTS } from '../lib/tempo.js';
 import { IClose, IFlip, ISun, ICheck } from './Icons.jsx';
 
 // mode: 'start' — новая задача; 'proof' — пруф для задачи task.
@@ -57,7 +57,7 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
   const [title, setTitle] = useState(preset?.title || '');
   const [weight, setWeight] = useState(preset?.weight || 'medium');
   const [visibility, setVisibility] = useState('public');
-  const [feel, setFeel] = useState(null);
+  const feel = null;
   const [feelNote, setFeelNote] = useState('');
   const [error, setError] = useState('');
   const format = useRef(pickFormat());
@@ -240,19 +240,14 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
         {(phase === 'review' || phase === 'saving') && proof && (
           <div className="col gap10">
             <label className="feel-q" htmlFor="rec-feel">Как прошло?</label>
-            <div className="grid3">
-              {Object.entries(FEELS).map(([k, label]) => (
-                <button key={k} className={'opt' + (feel === k ? ' on' : '')} aria-pressed={feel === k} onClick={() => setFeel(feel === k ? null : k)}>{label}</button>
-              ))}
-            </div>
-            <input id="rec-feel" className="input start-input" value={feelNote} maxLength={140} onChange={(e) => setFeelNote(e.target.value)} placeholder="Пара слов (по желанию)" />
+            <textarea id="rec-feel" className="input start-input feel-input" value={feelNote} maxLength={140} onChange={(e) => setFeelNote(e.target.value)} placeholder="Как вы себя чувствовали во время выполнения задачи?" />
           </div>
         )}
 
         {(phase === 'review' || phase === 'saving') && (
           proof
             ? <button className="btn btn-accent big full btn-ic" onClick={submit} disabled={phase === 'saving'}>
-                {phase === 'saving' ? 'Сохраняю…' : <><ICheck size={18} sw={2.4} /> Завершить</>}
+                {phase === 'saving' ? 'Сохраняю…' : <><ICheck size={18} sw={2.4} /> Завершить задачу</>}
               </button>
             : <div className="grid12">
                 <button className="btn btn-ghost big" onClick={retake} disabled={phase === 'saving'}>Переснять</button>

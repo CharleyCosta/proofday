@@ -89,7 +89,6 @@ function Preview({ path }) {
     : <><video src={url + '#t=0.1'} className="thumb-media" muted playsInline preload="metadata" /><span className="thumb-play"><IPlay size={12} /></span></>;
 }
 
-const WAS = { joy: 'было легко', ok: 'было нормально', hard: 'было тяжело' };
 const IPause = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>;
 const IResume = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" /></svg>;
 
@@ -129,7 +128,7 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
           </div>
           <div className="post-status">
             <span className={'st-dot' + (done ? ' done' : onHold ? ' hold' : '')} />
-            {done ? 'Завершено' + (WAS[task.feel] ? ' · ' + WAS[task.feel] : '') : onHold ? 'На паузе' : 'В процессе'}
+            {done ? 'Завершено' : onHold ? 'На паузе' : 'В процессе'}
           </div>
         </div>
         {mine && onDelete && (

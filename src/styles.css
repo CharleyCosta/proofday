@@ -536,3 +536,4 @@ html, body { overflow-x: clip; }
 .finish-btn { border: 1px solid var(--border2); padding: 0 17px; color: var(--text); }
 .finish-btn.wait { color: var(--muted); font-size: 13px; }
 .feel-q { font-size: 19px; font-weight: 500; }
+textarea.start-input.feel-input { display: block; width: 100%; height: 112px; padding-top: 18px; padding-bottom: 18px; line-height: 1.4; resize: none; font-family: inherit; }

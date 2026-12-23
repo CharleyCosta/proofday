@@ -27,7 +27,7 @@ function stats(tasks) {
   const m1 = done.filter((t) => inMonth(t, m, y)).length;
   const pm = m === 0 ? 11 : m - 1, py = m === 0 ? y - 1 : y;
   const m0 = done.filter((t) => inMonth(t, pm, py)).length;
-  return { streak, total: done.length, rate, heat, m1, m0, hard: done.filter((t) => t.feel === 'hard').length };
+  return { streak, total: done.length, rate, heat, m1, m0 };
 }
 
 const HEAT = ['var(--divider)', 'color-mix(in srgb, var(--accent) 35%, var(--surface))', 'color-mix(in srgb, var(--accent) 65%, var(--surface))', 'var(--accent)'];
@@ -99,7 +99,6 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
           <div className="stat"><div className="stat-num">{st.total}</div><div className="stat-label">{plural(st.total, ['задача', 'задачи', 'задач'])} с пруфом</div></div>
           <div className="stat"><div className="stat-num">{st.rate === null ? '—' : st.rate + '%'}</div><div className="stat-label">доводит до конца</div></div>
         </div>
-        <div className="small soft mt10"><b className="text">{st.hard} {plural(st.hard, ['задача', 'задачи', 'задач'])}</b> {st.hard % 10 === 1 && st.hard % 100 !== 11 ? 'сделана' : 'сделано'} через «не хочу». Это и есть сила воли.</div>
 
         <div className="card-flat mt10">
           <div className="row between tiny strong muted"><span>Галочки за 12 недель</span><span>сегодня →</span></div>
