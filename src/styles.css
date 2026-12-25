@@ -565,3 +565,4 @@ textarea.start-input.feel-input { display: block; width: 100%; height: 112px; pa
 .magic { font-style: normal; animation: magic .9s ease-out both; }
 @keyframes magic { 0% { opacity: 0; color: var(--magic); text-shadow: 0 0 7px var(--magic-glow); } 14% { opacity: 1; color: var(--magic); text-shadow: 0 0 7px var(--magic-glow); } 100% { opacity: 1; text-shadow: 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .magic { animation: none; } }
+.now-foot { opacity: .55; }
