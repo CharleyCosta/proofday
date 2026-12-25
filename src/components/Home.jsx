@@ -148,45 +148,30 @@ const NUDGE_KEY = 'pd-nudge-v2'; // { day, count }
 const NUDGE_DELAYS = [20 * 1000, 60 * 1000, 3 * 60 * 1000, 5 * 60 * 1000];
 const NUDGE_REST_MS = 15 * 60 * 1000;  // только что закрыл задачу — не трогаем
 const readNudge = () => { try { return JSON.parse(localStorage.getItem(NUDGE_KEY)) || {}; } catch { return {}; } };
-// Сигнал на нуле: короткий тихий «дзынь» через Web Audio.
-function ring() {
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    const ctx = new AC();
-    [0, 0.22, 0.44].forEach((at, i) => {
-      const o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = 'sine'; o.frequency.value = i === 2 ? 1320 : 880;
-      g.gain.setValueAtTime(0.0001, ctx.currentTime + at);
-      g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + at + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 0.18);
-      o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + at); o.stop(ctx.currentTime + at + 0.2);
-    });
-    setTimeout(() => ctx.close(), 1000);
-  } catch {}
-}
-const NOW_IDEAS = ['Помыть посуду', 'Уборка 30 минут', 'Прочитать 5 страниц', 'Прогуляться 20 минут', 'Позвонить маме', 'Разобрать почту', 'Сделать зарядку'];
+const NOW_IDEAS = ['Принять душ', 'Заправить кровать', 'Присесть 20 раз', 'Убраться в комнате', 'Сходить в магаз', 'Прочитать 5 страниц'];
+// Тексты владельца. Вторая часть «допечатывается» с тихим тёплым свечением, потом появляется пример в поле.
+const NOW_SUB = 'Это поможет разогнать дофамин,';
+const NOW_MAGIC = ' даже если сейчас кажется, что абсолютно ничего не хочется.';
+const MAGIC_START = 500, MAGIC_STEP = 36;
+const MAGIC_DONE = MAGIC_START + NOW_MAGIC.length * MAGIC_STEP + 300;
 function NowSheet({ onStart, onClose }) {
-  const [left, setLeft] = useState(5);
   const [idea, setIdea] = useState(0);
-  useEffect(() => { const t = setInterval(() => setIdea((i) => (i + 1) % NOW_IDEAS.length), 2200); return () => clearInterval(t); }, []);
+  const [hint, setHint] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => { const t = setTimeout(() => setHint(true), MAGIC_DONE); return () => clearTimeout(t); }, []);
+  useEffect(() => { if (!hint) return; const t = setInterval(() => setIdea((i) => (i + 1) % NOW_IDEAS.length), 2200); return () => clearInterval(t); }, [hint]);
   const [title, setTitle] = useState('');
-  useEffect(() => {
-    if (left <= 0) { ring(); return; }
-    const t = setTimeout(() => setLeft(left - 1), 1000);
-    return () => clearTimeout(t);
-  }, [left]);
   const go = () => onStart(title.trim() ? { title: title.trim() } : undefined);
   return (
     <div className="now-screen" role="dialog" aria-modal="true" aria-labelledby="now-title">
       <div className="now-inner">
         <div>
-          <div id="now-title" className="now-title">Хватит залипать!</div>
-          <div className="now-sub">Давай начнем с обычной рутины, чтобы разогнать дофамин.</div>
+          <div id="now-title" className="now-title">Может, начнем с обычной рутины?</div>
+          <div className="now-sub" aria-label={NOW_SUB + NOW_MAGIC}>
+            <span aria-hidden="true">{NOW_SUB}{[...NOW_MAGIC].map((c, i) => <i key={i} className="magic" style={{ animationDelay: MAGIC_START + i * MAGIC_STEP + 'ms' }}>{c}</i>)}</span>
+          </div>
         </div>
-        <div className={'now-count' + (left === 0 ? ' ring' : '')} aria-live="polite"><div className="now-display"><span key={left} className="now-digits">00:0{left}</span></div></div>
         <div className="now-field">
-          {!title && <span key={idea} className="now-ph" aria-hidden="true">{NOW_IDEAS[idea]}</span>}
+          {!title && hint && <span key={idea} className="now-ph" aria-hidden="true">{NOW_IDEAS[idea]}</span>}
           <input className="input now-input" value={title} maxLength={140} onChange={(e) => setTitle(e.target.value)}
           aria-label="Что сделаешь" onKeyDown={(e) => e.key === 'Enter' && go()} />
         </div>

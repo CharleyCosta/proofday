@@ -333,7 +333,7 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 .now-digits { position: relative; font-size: 62px; font-weight: 200; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px rgba(255,255,255,0.35); animation: now-tick 1s ease; display: inline-block; }
 .now-count.go { align-items: center; font-size: 26px; font-weight: 500; color: #000; background: linear-gradient(145deg, #FFFFFF, #DCDCE1); border-color: rgba(255,255,255,0.8); }
 .now-field { position: relative; width: 100%; }
-.now-input { width: 100%; text-align: center; }
+.now-input { width: 100%; text-align: center; border-radius: 14px; }
 .now-ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted2, var(--muted)); font-size: 16px; pointer-events: none; animation: ph-in 0.6s cubic-bezier(.2,.8,.2,1); }
 @keyframes ph-in { from { opacity: 0; transform: translateX(24px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 /* На нуле таймер «жужжит», как телефон на виброзвонке: мелкая дрожь короткими сериями */
@@ -559,3 +559,9 @@ textarea.start-input.feel-input { display: block; width: 100%; height: 112px; pa
 .fly { position: fixed; z-index: 2; overflow: hidden; background: #1E2128; border: 1px solid rgba(255,255,255,.22); box-shadow: 0 2px 10px rgba(0,0,0,.65); }
 .fly.back { z-index: 1; filter: brightness(.85); }
 .fly .shot-check { transform-origin: 100% 0; opacity: 0; }
+/* Окно-напоминание: «магическая» печать */
+:root { --magic: #eed096; --magic-glow: rgba(255,205,120,.4); }
+:root[data-theme="light"] { --magic: #a97412; --magic-glow: rgba(214,158,46,.35); }
+.magic { font-style: normal; animation: magic .9s ease-out both; }
+@keyframes magic { 0% { opacity: 0; color: var(--magic); text-shadow: 0 0 7px var(--magic-glow); } 14% { opacity: 1; color: var(--magic); text-shadow: 0 0 7px var(--magic-glow); } 100% { opacity: 1; text-shadow: 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .magic { animation: none; } }
