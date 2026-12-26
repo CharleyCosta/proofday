@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { ago, hm, shortDate, finishOpensAt } from '../lib/time.js';
-import { isPhoto } from '../lib/camera.js';
+import { isPhoto, isGallery } from '../lib/camera.js';
 import { Avatar, ICheck, IPlay, IPhoto, IClose } from './Icons.jsx';
 import { REACTIONS, reactionLabel } from '../lib/reactions.js';
 
@@ -62,6 +62,8 @@ function Reactions({ task, me, onReact, onOpenProfile }) {
   );
 }
 
+const GalleryTag = ({ path, className = 'gal-tag' }) => isGallery(path) ? <span className={className}>Из галереи</span> : null;
+
 export function VideoModal({ path, label, onClose }) {
   const [url, setUrl] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -71,7 +73,7 @@ export function VideoModal({ path, label, onClose }) {
       <div className="modal-box" onClick={(e) => e.stopPropagation()}>
         <div className="row between"><div className="h3">{label}</div><button className="icon-btn" onClick={onClose} aria-label="Закрыть"><IClose size={18} /></button></div>
         {url && (isPhoto(path)
-          ? <img src={url} className="modal-video" alt={label} />
+          ? <div className="gal-wrap"><img src={url} className="modal-video" alt={label} /><GalleryTag path={path} /></div>
           : <video src={url} className="modal-video" autoPlay controls playsInline loop />)}
         {!url && !failed && <div className="muted pad">Загружаю…</div>}
         {failed && <div className="muted pad">Пруф недоступен. В демо-режиме у примеров нет видео и фото — сними свою задачу.</div>}
@@ -88,7 +90,7 @@ function Shot({ path, label }) {
     <div>
       <div className="ba-label">{label}</div>
       {url && (isPhoto(path)
-        ? <img src={url} className="ba-media" alt={label} />
+        ? <div className="gal-wrap"><img src={url} className="ba-media" alt={label} /><GalleryTag path={path} /></div>
         : <video src={url} className="ba-media" controls playsInline loop />)}
       {!url && !failed && <div className="muted pad">Загружаю…</div>}
       {failed && <div className="muted pad">Пруф недоступен.</div>}
@@ -170,10 +172,10 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
         {done
           ? <button className="stack" onClick={() => setBoth(true)} aria-label="Смотреть «До» и «После»">
               <span className="shot back"><Preview path={task.proof_video_path} /></span>
-              <span className="shot front"><Preview path={task.start_video_path} /><span className="shot-tag">До</span><span className="shot-check"><ICheck size={11} sw={3.4} /></span></span>
+              <span className="shot front"><Preview path={task.start_video_path} /><span className="shot-tag">До</span><GalleryTag path={isGallery(task.start_video_path) ? task.start_video_path : task.proof_video_path} className="gal-tag mini" /><span className="shot-check"><ICheck size={11} sw={3.4} /></span></span>
             </button>
           : <button className="shot" onClick={() => setVideo({ path: task.start_video_path, label: before })} aria-label="Смотреть «До»">
-              <Preview path={task.start_video_path} /><span className="shot-tag">До</span>
+              <Preview path={task.start_video_path} /><span className="shot-tag">До</span><GalleryTag path={task.start_video_path} className="gal-tag mini" />
             </button>}
       </div>
 

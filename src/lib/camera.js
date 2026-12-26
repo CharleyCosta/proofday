@@ -150,6 +150,28 @@ export function snapshot(canvas) {
 // Пруф-фото узнаём по расширению файла: так не нужны новые колонки в базе.
 export const isPhoto = (path) => /\.jpe?g$/i.test(path || '');
 
+// Фото из галереи помечаем в имени файла («-g»): видно всем и не нужна новая колонка в базе.
+export const isGallery = (path) => /-g\.\w+$/i.test(path || '');
+
+// Ужимаем фото из галереи до тех же 1280px и JPEG, что и снимок камеры. Время не впечатываем: снято не сейчас.
+export function fromGallery(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    const fail = () => { URL.revokeObjectURL(url); reject(new Error('Не получилось открыть это фото')); };
+    img.onerror = fail;
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      c.toBlob((blob) => { if (!blob) return fail(); URL.revokeObjectURL(url); resolve({ blob, type: 'image/jpeg', ext: 'jpg', sec: null, gallery: true }); }, 'image/jpeg', 0.88);
+    };
+    img.src = url;
+  });
+}
+
 // Цитаты на экране камеры (видит только автор). Каждое открытие камеры — следующая.
 export const HONESTY_QUOTES = [
   ['Изображать продуктивность легко. Попробуй играть честно.',

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
-import { isPhoto } from '../lib/camera.js';
+import { isPhoto, isGallery } from '../lib/camera.js';
 import { Avatar, IClose, ICheck, IPhoto } from './Icons.jsx';
 
 const Media = ({ url, photo }) => !url ? null : photo
@@ -21,13 +21,13 @@ export function ProofSheet({ task, clip, clipUrl, note, setNote, saving, error, 
         <div className="proof-pair">
           <div>
             <div className="ba-label">До</div>
-            <div className="proof-photo" ref={beforeRef}><Media url={before} photo={isPhoto(task.start_video_path)} /></div>
+            <div className="proof-photo" ref={beforeRef}><Media url={before} photo={isPhoto(task.start_video_path)} />{isGallery(task.start_video_path) && <span className="gal-tag">Из галереи</span>}</div>
           </div>
           <div>
             <div className="ba-label">После</div>
             {clip
               ? <button className="proof-photo" ref={afterRef} onClick={onShoot} disabled={saving} aria-label="Переснять «После»">
-                  <Media url={clipUrl} photo={clip.type.startsWith('image/')} /><span className="shot-tag">Переснять</span>
+                  <Media url={clipUrl} photo={clip.type.startsWith('image/')} />{clip.gallery && <span className="gal-tag">Из галереи</span>}<span className="shot-tag">Переснять</span>
                 </button>
               : <button className="proof-photo empty" onClick={onShoot}><IPhoto size={28} /> Снять «После»</button>}
           </div>

@@ -72,13 +72,13 @@ function supabaseApi() {
 
     async createTask({ title, weight, visibility, video, sec }) {
       const id = await uid();
-      const path = `${id}/${crypto.randomUUID()}-start.${video.ext}`;
+      const path = `${id}/${crypto.randomUUID()}-start${video.gallery ? '-g' : ''}.${video.ext}`;
       check(await sb.storage.from('videos').upload(path, video.blob, { contentType: video.type }));
       return check(await sb.from('tasks').insert({ user_id: id, title, weight, visibility, start_video_path: path, start_video_sec: sec }).select(TASK_SELECT).single());
     },
     async completeTask(taskId, { video, sec, feel, feel_note }) {
       const id = await uid();
-      const path = `${id}/${crypto.randomUUID()}-proof.${video.ext}`;
+      const path = `${id}/${crypto.randomUUID()}-proof${video.gallery ? '-g' : ''}.${video.ext}`;
       check(await sb.storage.from('videos').upload(path, video.blob, { contentType: video.type }));
       return check(await sb.from('tasks').update({ proof_video_path: path, proof_video_sec: sec, feel, feel_note, done_at: new Date().toISOString() }).eq('id', taskId).select(TASK_SELECT).single());
     },
@@ -222,7 +222,7 @@ function demoApi() {
 
     async createTask({ title, weight, visibility, video, sec }) {
       const id = 't' + Date.now();
-      const path = `${ME}/${id}-start.${video.ext}`;
+      const path = `${ME}/${id}-start${video.gallery ? '-g' : ''}.${video.ext}`;
       await idbPut(path, video.blob);
       const t = { id, user_id: ME, title, weight, visibility, start_video_path: path, start_video_sec: sec, started_at: new Date().toISOString(), done_at: null };
       db.tasks.push(t); save(); return full(t);
@@ -231,7 +231,7 @@ function demoApi() {
       const t = db.tasks.find((x) => x.id === taskId);
       if (!t || t.done_at) throw new Error('Задача уже завершена');
       if (Date.now() < finishOpensAt(t).getTime()) throw new Error('Закрыть задачу можно через 2 минуты после начала');
-      const path = `${ME}/${taskId}-proof.${video.ext}`;
+      const path = `${ME}/${taskId}-proof${video.gallery ? '-g' : ''}.${video.ext}`;
       await idbPut(path, video.blob);
       Object.assign(t, { proof_video_path: path, proof_video_sec: sec, feel, feel_note, done_at: new Date().toISOString() });
       save(); return full(t);

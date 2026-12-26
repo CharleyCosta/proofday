@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
-import { openCamera, pickFormat, record, snapshot, startCompositor, applyZoom, applyExposure, focusAt, MIN_SEC, MAX_SEC } from '../lib/camera.js';
-import { IClose, IFlip, ISun, ICheck } from './Icons.jsx';
+import { openCamera, pickFormat, record, snapshot, startCompositor, applyZoom, applyExposure, focusAt, fromGallery, MIN_SEC, MAX_SEC } from '../lib/camera.js';
+import { IClose, IFlip, ISun, ICheck, IGallery } from './Icons.jsx';
 import { ProofSheet, DoneAnim } from './ProofSheet.jsx';
 import { isPhoto } from '../lib/camera.js';
 
@@ -116,6 +116,16 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
       setClip(c); setClipUrl(URL.createObjectURL(c.blob)); setPhase('confirm');
     } catch (e) { setError(e.message); }
   };
+  const fileRef = useRef(null);
+  const pickFile = async (e) => {
+    const file = e.target.files?.[0]; e.target.value = '';
+    if (!file) return;
+    setError('');
+    try {
+      const c = await fromGallery(file);
+      setClip(c); setClipUrl(URL.createObjectURL(c.blob)); setPhase('confirm');
+    } catch (err) { setError(err.message); }
+  };
   const stop = () => { if (recRef.current && recRef.current.elapsed() >= MIN_SEC) recRef.current.stop(); };
   const retake = () => { setClip(null); setClipUrl(''); setPhase('idle'); setSec(0); };
 
@@ -123,7 +133,7 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
   const submit = async () => {
     setPhase('saving'); setError('');
     try {
-      const video = { blob: clip.blob, type: clip.type, ext: clip.ext };
+      const video = { blob: clip.blob, type: clip.type, ext: clip.ext, gallery: clip.gallery };
       const saved = proof
         ? await api.completeTask(task.id, { video, sec: clip.sec, feel, feel_note: feelNote.trim() || null })
         : await api.createTask({ title: title.trim() || 'Задача без названия', weight, visibility, video, sec: clip.sec });
@@ -220,7 +230,12 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
                   </div>
                 )}
                 <div className="cf-row">
-                  <div className="cf-side" />
+                  <div className="cf-side">
+                    {phase === 'idle' && (
+                      <button className="cf-btn" onClick={() => fileRef.current.click()} aria-label="Выбрать из галереи"><IGallery size={20} /></button>
+                    )}
+                    <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickFile} />
+                  </div>
                   {phase === 'recording'
                     ? <button className="cf-shutter rec" onClick={stop} style={{ opacity: canStop ? 1 : 0.5 }} aria-label={canStop ? 'Остановить' : 'Минимум 2 секунды'}><i /></button>
                     : <button className={'cf-shutter' + (photo ? ' photo' : '')} onClick={photo ? shoot : start} disabled={!camReady || !!camError} aria-label={photo ? 'Сделать фото' : 'Записать 2–5 секунд'}><i /></button>}
