@@ -108,7 +108,7 @@ export default function App() {
           )}
           {screen.name === 'home' && (
             <Home me={me} followingIds={followingIds} paused={startPick} reloadKey={reloadKey}
-              onStart={startTask} onFinish={finishTask} onOpenProfile={(id) => go({ name: 'profile', id })} onChanged={() => setReloadKey((k) => k + 1)} />
+              onStart={startTask} onPick={() => setStartPick(true)} onFinish={finishTask} onOpenProfile={(id) => go({ name: 'profile', id })} onChanged={() => setReloadKey((k) => k + 1)} />
           )}
           {screen.name === 'search' && <Search me={me} followingIds={followingIds} onToggleFollow={toggleFollow} onOpenProfile={(id) => go({ name: 'profile', id })} />}
           {screen.name === 'activity' && <Activity onOpenProfile={(id) => go({ name: 'profile', id })} onSeen={() => setHeartCount(0)} />}

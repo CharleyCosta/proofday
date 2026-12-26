@@ -148,19 +148,11 @@ const NUDGE_KEY = 'pd-nudge-v2'; // { day, count }
 const NUDGE_DELAYS = [20 * 1000, 60 * 1000, 3 * 60 * 1000, 5 * 60 * 1000];
 const NUDGE_REST_MS = 15 * 60 * 1000;  // только что закрыл задачу — не трогаем
 const readNudge = () => { try { return JSON.parse(localStorage.getItem(NUDGE_KEY)) || {}; } catch { return {}; } };
-const NOW_IDEAS = ['Принять душ', 'Заправить кровать', 'Присесть 20 раз', 'Убраться в комнате', 'Сходить в магаз', 'Прочитать 5 страниц'];
-// Тексты владельца. Вторая часть «допечатывается» с тихим тёплым свечением, потом появляется пример в поле.
+// Тексты владельца. Вторая часть «допечатывается» с тихим тёплым свечением.
 const NOW_SUB = 'Это поможет разогнать дофамин,';
 const NOW_MAGIC = ' даже если сейчас кажется, что абсолютно ничего не хочется.';
 const MAGIC_START = 500, MAGIC_STEP = 36;
-const MAGIC_DONE = MAGIC_START + NOW_MAGIC.length * MAGIC_STEP + 300;
 function NowSheet({ onStart, onClose }) {
-  const [idea, setIdea] = useState(0);
-  const [hint, setHint] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
-  useEffect(() => { const t = setTimeout(() => setHint(true), MAGIC_DONE); return () => clearTimeout(t); }, []);
-  useEffect(() => { if (!hint) return; const t = setInterval(() => setIdea((i) => (i + 1) % NOW_IDEAS.length), 2200); return () => clearInterval(t); }, [hint]);
-  const [title, setTitle] = useState('');
-  const go = () => onStart(title.trim() ? { title: title.trim() } : undefined);
   return (
     <div className="now-screen" role="dialog" aria-modal="true" aria-labelledby="now-title">
       <div className="now-inner">
@@ -170,14 +162,9 @@ function NowSheet({ onStart, onClose }) {
             <span aria-hidden="true">{NOW_SUB}{[...NOW_MAGIC].map((c, i) => <i key={i} className="magic" style={{ animationDelay: MAGIC_START + i * MAGIC_STEP + 'ms' }}>{c}</i>)}</span>
           </div>
         </div>
-        <div className="now-field">
-          {!title && hint && <span key={idea} className="now-ph" aria-hidden="true">{NOW_IDEAS[idea]}</span>}
-          <input className="input now-input" value={title} maxLength={140} onChange={(e) => setTitle(e.target.value)}
-          aria-label="Что сделаешь" onKeyDown={(e) => e.key === 'Enter' && go()} />
-        </div>
         <div className="now-btns">
           <button className="btn btn-ghost big" onClick={onClose}>Не сейчас</button>
-          <button className="btn btn-accent big" style={{ whiteSpace: 'nowrap', paddingLeft: 12, paddingRight: 12 }} onClick={go}>Давай попробуем</button>
+          <button className="btn btn-accent big" style={{ whiteSpace: 'nowrap', paddingLeft: 12, paddingRight: 12 }} onClick={onStart}>Давай попробуем</button>
         </div>
         <div className="now-foot">Каждый день маленькими шагами. Именно так и приходит успех.</div>
       </div>
@@ -209,7 +196,7 @@ function Pulse({ pulse }) {
   );
 }
 
-export default function Home({ me, followingIds, paused, reloadKey, onStart, onFinish, onOpenProfile, onChanged }) {
+export default function Home({ me, followingIds, paused, reloadKey, onStart, onFinish, onPick, onOpenProfile, onChanged }) {
   const [tab, setTab] = useState('foryou');
   const [tasks, setTasks] = useState(null);
   const [pulse, setPulse] = useState(null);
@@ -285,7 +272,7 @@ export default function Home({ me, followingIds, paused, reloadKey, onStart, onF
           ))}
         </div>
       </div>
-      {nowAsk && <NowSheet onStart={(p) => { bumpNudge(); setNowAsk(false); onStart(p); }} onClose={snoozeNudge} />}
+      {nowAsk && <NowSheet onStart={() => { bumpNudge(); setNowAsk(false); onPick(); }} onClose={snoozeNudge} />}
     </>
   );
 }
