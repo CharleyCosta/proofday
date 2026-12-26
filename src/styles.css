@@ -567,3 +567,6 @@ textarea.start-input.feel-input { display: block; width: 100%; height: 112px; pa
 .gal-wrap { position: relative; }
 .gal-tag { position: absolute; left: 8px; top: 8px; z-index: 1; padding: 3px 8px; border-radius: 7px; background: rgba(0,0,0,.68); color: #fff; font-size: 11px; line-height: 1.4; pointer-events: none; }
 .gal-tag.mini { left: 4px; top: 4px; padding: 1px 4px; border-radius: 5px; font-size: 9px; white-space: nowrap; }
+/* Строка в камере тихо гаснет через 4 секунды */
+.cf-quote { animation: quote-out .6s ease 4s forwards; }
+@keyframes quote-out { to { opacity: 0; visibility: hidden; } }
