@@ -30,6 +30,51 @@ function stats(tasks) {
   return { streak, total: done.length, rate, heat, m1, m0 };
 }
 
+// Задачи по дням, свежие сверху
+function groupByDay(list) {
+  const days = [];
+  for (const t of list) {
+    const date = new Date(t.started_at), key = dayKey(date);
+    const day = days.find((d) => d.key === key);
+    if (day) day.items.push(t); else days.push({ key, date, items: [t] });
+  }
+  return days;
+}
+
+function dayLabel(date) {
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+  if (dayKey(date) === dayKey(yesterday)) return 'Вчера';
+  return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+}
+
+// Чужой профиль: два последних дня с задачами открыты, как в ленте; остальные — за стрелкой
+const DAYS_OPEN = 2;
+const DAYS_FIRST = 7;
+function PastDays({ days, post }) {
+  const [open, setOpen] = useState({});
+  const [limit, setLimit] = useState(DAYS_FIRST);
+  const today = dayKey(new Date());
+  const past = days.slice(DAYS_OPEN);
+  return <>
+    {days.slice(0, DAYS_OPEN).map((d) => (
+      <section key={d.key}>
+        {d.key !== today && <div className="day-line"><span>{dayLabel(d.date)}</span></div>}
+        {d.items.map((t) => post(t))}
+      </section>
+    ))}
+    {past.slice(0, limit).map((d) => (
+      <section key={d.key}>
+        <button className="day-toggle" aria-expanded={!!open[d.key]} onClick={() => setOpen({ ...open, [d.key]: !open[d.key] })}>
+          <span className="grow">{dayLabel(d.date)} <span className="muted2">· {d.items.length} {plural(d.items.length, ['задача', 'задачи', 'задач'])}</span></span>
+          <svg className="day-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+        </button>
+        <div className={'day-body' + (open[d.key] ? ' open' : '')}><div>{d.key in open && d.items.map((t) => post(t))}</div></div>
+      </section>
+    ))}
+    {past.length > limit && <button className="day-older" onClick={() => setLimit(past.length)}>Показать все</button>}
+  </>;
+}
+
 const HEAT = ['var(--divider)', 'color-mix(in srgb, var(--accent) 35%, var(--surface))', 'color-mix(in srgb, var(--accent) 65%, var(--surface))', 'var(--accent)'];
 
 export default function Profile({ userId, me, isFollowing, onToggleFollow, onBack, onFinish, onOpenProfile, onStart, onProfileSaved, onSignOut, reloadKey }) {
@@ -76,6 +121,8 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
     const saved = await api.saveProfile({ handle: me.handle, name: form.name.trim() || me.name, bio: form.bio.trim() });
     onProfileSaved(saved); setEditing(false);
   };
+
+  const post = (t, compact) => <Post key={t.id} compact={compact} task={t} me={me.id} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={() => onStart()} onFinish={onFinish} onPause={isMe ? pause : null} onDelete={isMe ? remove : null} />;
 
   if (!profile) return <div className="scroll"><div className="muted pad center">Загружаю профиль…</div></div>;
 
@@ -133,9 +180,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
       </div>
       {!tasks && <div className="muted pad center">Загружаю…</div>}
       {tasks && list.length === 0 && <div className="muted pad center">{isMe ? 'Здесь появятся твои задачи. Начни первую!' : 'Пока нет задач.'}</div>}
-      {list.map((t) => (
-        <Post key={t.id} compact task={t} me={me.id} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={() => onStart()} onFinish={onFinish} onPause={isMe ? pause : null} onDelete={isMe ? remove : null} />
-      ))}
+      {isMe ? list.map((t) => post(t, true)) : <PastDays days={groupByDay(list)} post={post} />}
 
       {isMe && (
         <div className="pad col gap12">
