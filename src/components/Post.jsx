@@ -53,18 +53,50 @@ function Chips({ task, me, onPickerOpen, onList }) {
   );
 }
 
-// Слова всплывают над кнопкой, без окна
-function Picker({ at, options, current, onPick, onClose }) {
-  const up = at.top > options.length * 46 + 60;
-  const style = { left: Math.max(12, Math.min(at.left, window.innerWidth - 232)), ...(up ? { bottom: window.innerHeight - at.top + 8 } : { top: at.bottom + 8 }) };
+// Слова всплывают над кнопкой полоской, без подложки
+function Picker({ at, options, current, hover, onPick, onClose }) {
+  const up = at.top > (options.length > 3 ? 200 : 110);
+  const style = up ? { bottom: window.innerHeight - at.top + 14 } : { top: at.bottom + 14 };
   return createPortal(
     <div className="picker-back" onClick={onClose}>
-      <div className="picker" style={style} role="menu" onClick={(e) => e.stopPropagation()}>
+      <div className="strip" style={style} role="menu" onClick={(e) => e.stopPropagation()}>
         {options.map(([kind, label], i) => (
-          <button key={kind} role="menuitem" className={'chip float' + (current === kind ? ' mine' : '')} style={{ ...chipStyle(kind), animationDelay: (up ? options.length - 1 - i : i) * 55 + 'ms' }} onClick={() => onPick(kind)}>{label}</button>
+          <button key={kind} role="menuitem" data-kind={kind} className={'chip float' + (current === kind ? ' mine' : '') + (hover === kind ? ' hover' : '')} style={{ ...chipStyle(kind), animationDelay: i * 40 + 'ms' }} onClick={() => onPick(kind)}>{label}</button>
         ))}
       </div>
     </div>, document.body);
+}
+
+// Кнопка реакции: зажал — появилась полоска, довёл палец до слова и отпустил. Короткое нажатие тоже открывает выбор.
+function ReactButton({ onOpen, onHover, onPick, onClose }) {
+  const start = useRef(null);
+  const timer = useRef(null);
+  const over = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest('.strip [data-kind]')?.dataset.kind || null;
+  const down = (e) => {
+    if (e.button) return;
+    const el = e.currentTarget;
+    el.setPointerCapture?.(e.pointerId);
+    start.current = { x: e.clientX, y: e.clientY };
+    timer.current = setTimeout(() => { timer.current = null; onOpen(el); navigator.vibrate?.(10); }, 220);
+  };
+  const move = (e) => { if (start.current && !timer.current) onHover(over(e)); };
+  const end = (e) => {
+    if (!start.current) return;
+    const moved = Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 30;
+    start.current = null;
+    if (timer.current) { clearTimeout(timer.current); timer.current = null; if (!moved) onOpen(e.currentTarget); return; }
+    const kind = over(e);
+    if (kind) onPick(kind); else if (moved) onClose();
+  };
+  const cancel = () => { clearTimeout(timer.current); timer.current = null; start.current = null; onClose(); };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (
+    <button className="react-hold" aria-label="Отреагировать" onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={cancel}
+      onTouchEnd={(e) => e.preventDefault()}
+      onClick={(e) => { if (!e.detail) onOpen(e.currentTarget); }} onContextMenu={(e) => e.preventDefault()}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-9-9" /><path d="M8.5 14.5s1.2 1.6 3.5 1.6 3.5-1.6 3.5-1.6M9 9.5h.01M15 9.5h.01M18.5 2.5v6M15.5 5.5h6" /></svg>
+    </button>
+  );
 }
 
 const GalleryTag = ({ path, className = 'gal-tag' }) => isGallery(path) ? <span className={className}>Из галереи</span> : null;
@@ -131,6 +163,7 @@ const IResume = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none
 
 export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onFinish, onPause, onDelete }) {
   const [picker, setPicker] = useState(null);
+  const [hover, setHover] = useState(null);
   const [list, setList] = useState(false);
   const [glow, setGlow] = useState(null);
   const ref = useRef(null);
@@ -169,9 +202,10 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
   const options = done ? REACTIONS : LIVE_REACTIONS;
   const current = (task.likes || []).find((l) => l.user_id === me)?.kind;
   const openPicker = (el) => setPicker(el.getBoundingClientRect());
-  const pick = (kind) => { setPicker(null); if (kind !== current) cheer(kind); onReact(task, kind === current ? null : kind); };
+  const closePicker = () => { setPicker(null); setHover(null); };
+  const pick = (kind) => { closePicker(); if (kind !== current) cheer(kind); onReact(task, kind === current ? null : kind); };
   const chips = <Chips task={task} me={me} onPickerOpen={openPicker} onList={() => setList(true)} />;
-  const reactBtn = !mine && !current && <button className="react-btn" onClick={(e) => openPicker(e.currentTarget)}>Отреагировать</button>;
+  const reactBtn = !mine && <ReactButton onOpen={openPicker} onHover={setHover} onPick={pick} onClose={closePicker} />;
   const halo = glow && <span key={glow.n} className="halo" style={chipStyle(glow.kind)} aria-hidden="true" />;
   const foot = !done && <div className="post-foot">
     {mine ? <>
@@ -183,7 +217,7 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
     </>}
   </div>;
   const modals = <>
-    {picker && <Picker at={picker} options={options} current={current} onPick={pick} onClose={() => setPicker(null)} />}
+    {picker && <Picker at={picker} options={options} current={current} hover={hover} onPick={pick} onClose={closePicker} />}
     {list && <ReactionsList likes={task.likes} onOpenProfile={onOpenProfile} onClose={() => setList(false)} />}
     {both && <BothModal task={task} onClose={() => setBoth(false)} />}
     {video && <VideoModal {...video} onClose={() => setVideo(null)} />}
