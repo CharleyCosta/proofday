@@ -586,3 +586,8 @@ textarea.start-input.feel-input { display: block; width: 100%; height: 112px; pa
 :root .post { margin: 0 0 10px; padding: 18px 20px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 :root .card.pulse { border: 0; box-shadow: none; background: rgba(255,255,255,.055); -webkit-backdrop-filter: none; backdrop-filter: none; }
 :root[data-theme="light"] .card.pulse { background: rgba(0,0,0,.045); }
+/* Превью вровень с аватаркой, чтобы пост был ниже; меню «•••» — левее превью */
+.post .post-body > .shot, .post .post-body > .stack { margin-top: -54px; }
+.post:has(.post-body > .shot) .post-menu { margin-right: 96px; }
+.post:has(.post-body > .stack) .post-menu { margin-right: 107px; }
+.post .post-foot { margin-top: 12px; }
