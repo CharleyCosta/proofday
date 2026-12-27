@@ -124,7 +124,7 @@ function Preview({ path }) {
 const IPause = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>;
 const IResume = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" /></svg>;
 
-export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onFinish, onPause, onDelete }) {
+export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onFinish, onPause, onDelete, compact }) {
   const [video, setVideo] = useState(null);
   const [menu, setMenu] = useState(false);
   const [both, setBoth] = useState(false);
@@ -134,6 +134,46 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
   const started = new Date(task.started_at);
 
   const before = 'До · ' + hm(started) + ' · ' + shortDate(started);
+
+  const menuEl = mine && onDelete && (
+    <div className="post-menu">
+      <button className="more-btn" onClick={() => setMenu(!menu)} aria-label="Ещё" aria-expanded={menu}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
+      </button>
+      {menu && <><div className="menu-back" onClick={() => setMenu(false)} /><button className="menu-pop" onClick={() => { setMenu(false); onDelete(task); }}>Удалить</button></>}
+    </div>
+  );
+  const status = <><span className={'st-dot' + (done ? ' done' : onHold ? ' hold' : '')} />{done ? 'Завершено' : onHold ? 'На паузе' : 'В процессе'}</>;
+  const foot = !done && <div className="post-foot">
+    {mine ? <>
+      {onPause && <button className="pause-btn" onClick={() => onPause(task, !onHold)}>{onHold ? <><IResume /> Продолжить</> : <><IPause /> Пауза</>}</button>}
+      <button className="finish-btn" onClick={() => onFinish(task)}><ICheck size={16} sw={2.4} /> Завершить</button>
+    </> : <button className="finish-btn" onClick={onStartOwn}>Я тоже начну</button>}
+  </div>;
+  const modals = <>
+    {both && <BothModal task={task} onClose={() => setBoth(false)} />}
+    {video && <VideoModal {...video} onClose={() => setVideo(null)} />}
+  </>;
+
+  // Профиль: компактная строка — фото, название, статус. Нажатие на фото открывает «До» / «После».
+  if (compact) return (
+    <article className="post-row">
+      <div className="row-main">
+        <button className="row-pic" onClick={() => (done ? setBoth(true) : setVideo({ path: task.start_video_path, label: before }))} aria-label={done ? 'Смотреть «До» и «После»' : 'Смотреть «До»'}>
+          <Preview path={task.start_video_path} />
+        </button>
+        <div className="grow">
+          <div className="row-title">{task.title}</div>
+          <div className="post-status">{status}<span className="muted2">· {ago(task.started_at)}{task.visibility === 'friends' ? ' · друзьям' : ''}{isGallery(task.start_video_path) || isGallery(task.proof_video_path) ? ' · из галереи' : ''}</span></div>
+          {done && task.feel_note && <div className="row-note">«{task.feel_note}»</div>}
+        </div>
+        {menuEl}
+      </div>
+      {foot}
+      {done && <Reactions task={task} me={me} onReact={onReact} onOpenProfile={onOpenProfile} />}
+      {modals}
+    </article>
+  );
 
   return (
     <article className="post">
@@ -146,19 +186,9 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
             <button className="plain strong" onClick={() => onOpenProfile(task.user_id)}>{task.profile?.handle}</button>
             <span className="muted2"> · {ago(task.started_at)}{task.visibility === 'friends' ? ' · друзьям' : ''}</span>
           </div>
-          <div className="post-status">
-            <span className={'st-dot' + (done ? ' done' : onHold ? ' hold' : '')} />
-            {done ? 'Завершено' : onHold ? 'На паузе' : 'В процессе'}
-          </div>
+          <div className="post-status">{status}</div>
         </div>
-        {mine && onDelete && (
-          <div className="post-menu">
-            <button className="more-btn" onClick={() => setMenu(!menu)} aria-label="Ещё" aria-expanded={menu}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7" /><circle cx="12" cy="12" r="1.7" /><circle cx="19" cy="12" r="1.7" /></svg>
-            </button>
-            {menu && <><div className="menu-back" onClick={() => setMenu(false)} /><button className="menu-pop" onClick={() => { setMenu(false); onDelete(task); }}>Удалить</button></>}
-          </div>
-        )}
+        {menuEl}
       </div>
 
       <div className="post-body">
@@ -173,19 +203,13 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
             </button>}
       </div>
 
-      {!done && <div className="post-foot">
-        {mine ? <>
-          {onPause && <button className="pause-btn" onClick={() => onPause(task, !onHold)}>{onHold ? <><IResume /> Продолжить</> : <><IPause /> Пауза</>}</button>}
-          <button className="finish-btn" onClick={() => onFinish(task)}><ICheck size={16} sw={2.4} /> Завершить</button>
-        </> : <button className="finish-btn" onClick={onStartOwn}>Я тоже начну</button>}
-      </div>}
+      {foot}
 
       {done && <>
         {task.feel_note && <div className="post-note">«{task.feel_note}»</div>}
         <Reactions task={task} me={me} onReact={onReact} onOpenProfile={onOpenProfile} />
       </>}
-      {both && <BothModal task={task} onClose={() => setBoth(false)} />}
-      {video && <VideoModal {...video} onClose={() => setVideo(null)} />}
+      {modals}
     </article>
   );
 }

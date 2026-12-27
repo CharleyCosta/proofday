@@ -134,7 +134,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
       {!tasks && <div className="muted pad center">Загружаю…</div>}
       {tasks && list.length === 0 && <div className="muted pad center">{isMe ? 'Здесь появятся твои задачи. Начни первую!' : 'Пока нет задач.'}</div>}
       {list.map((t) => (
-        <Post key={t.id} task={t} me={me.id} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={() => onStart()} onFinish={onFinish} onPause={isMe ? pause : null} onDelete={isMe ? remove : null} />
+        <Post key={t.id} compact task={t} me={me.id} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={() => onStart()} onFinish={onFinish} onPause={isMe ? pause : null} onDelete={isMe ? remove : null} />
       ))}
 
       {isMe && (
