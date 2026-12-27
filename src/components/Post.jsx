@@ -1,9 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { api } from '../lib/api.js';
 import { ago, hm, shortDate } from '../lib/time.js';
 import { isPhoto, isGallery } from '../lib/camera.js';
 import { Avatar, ICheck, IPlay, IPhoto, IClose } from './Icons.jsx';
-import { REACTIONS, reactionLabel } from '../lib/reactions.js';
+import { REACTIONS, LIVE_REACTIONS, reactionLabel, reactionColor } from '../lib/reactions.js';
+
+// Какие чужие реакции автор уже видел — чтобы сияние играло один раз
+const SEEN_KEY = 'pd-cheer-seen';
+const readSeen = () => { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || []; } catch { return []; } };
+const addSeen = (keys) => { try { localStorage.setItem(SEEN_KEY, JSON.stringify([...readSeen(), ...keys].slice(-300))); } catch { /* приватный режим */ } };
 
 // Кто как отреагировал — открывается тапом по сводке.
 function ReactionsList({ likes, onOpenProfile, onClose }) {
@@ -24,42 +30,41 @@ function ReactionsList({ likes, onOpenProfile, onClose }) {
   );
 }
 
-function Reactions({ task, me, onReact, onOpenProfile }) {
-  const [open, setOpen] = useState(false);
-  const [list, setList] = useState(false);
+const chipStyle = (kind) => ({ '--rc': reactionColor(kind) });
+
+// Поставленные реакции: слово и счётчик, своя — ярче. Нажатие на свою — сменить, на чужую — кто поставил.
+function Chips({ task, me, onPickerOpen, onList }) {
   const likes = task.likes || [];
   const mine = likes.find((l) => l.user_id === me);
-  const own = task.user_id === me;
-  // Сводка: две самые частые реакции словами, остальное числом.
+  if (!likes.length) return null;
   const counts = {};
   likes.forEach((l) => { counts[l.kind] = (counts[l.kind] || 0) + 1; });
-  const top = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 2);
-  const rest = likes.length - top.reduce((n, [, c]) => n + c, 0);
-  const pick = (kind) => { setOpen(false); onReact(task, mine?.kind === kind ? null : kind); };
+  const all = Object.entries(counts).sort((a, b) => (b[0] === mine?.kind) - (a[0] === mine?.kind) || b[1] - a[1]);
+  const rest = all.slice(3).reduce((n, [, c]) => n + c, 0);
   return (
-    <div className="reacts">
-      <div className="row gap8 wrap">
-        {likes.length > 0 && (
-          <button className="react-sum" onClick={() => setList(true)}>
-            {top.map(([k, c]) => reactionLabel(k) + (c > 1 ? ' ' + c : '')).join(' · ')}{rest > 0 ? ' · ещё ' + rest : ''}
-          </button>
-        )}
-        {!own && (
-          <button className={'react-btn' + (mine ? ' on' : '')} onClick={() => setOpen(!open)} aria-expanded={open}>
-            {mine ? reactionLabel(mine.kind) : 'Отреагировать'}
-          </button>
-        )}
-      </div>
-      {open && (
-        <div className="react-panel">
-          {REACTIONS.map(([k, label]) => (
-            <button key={k} className={'react-pill' + (mine?.kind === k ? ' on' : '')} onClick={() => pick(k)}>{label}</button>
-          ))}
-        </div>
-      )}
-      {list && <ReactionsList likes={likes} onOpenProfile={onOpenProfile} onClose={() => setList(false)} />}
+    <div className="chips">
+      {all.slice(0, 3).map(([kind, n]) => (
+        <button key={kind} className={'chip' + (mine?.kind === kind ? ' mine' : '')} style={chipStyle(kind)} onClick={(e) => (mine?.kind === kind ? onPickerOpen(e.currentTarget) : onList())}>
+          {reactionLabel(kind)} · {n}
+        </button>
+      ))}
+      {rest > 0 && <button className="chip more" onClick={onList}>ещё {rest}</button>}
     </div>
   );
+}
+
+// Слова всплывают над кнопкой, без окна
+function Picker({ at, options, current, onPick, onClose }) {
+  const up = at.top > options.length * 46 + 60;
+  const style = { left: Math.max(12, Math.min(at.left, window.innerWidth - 232)), ...(up ? { bottom: window.innerHeight - at.top + 8 } : { top: at.bottom + 8 }) };
+  return createPortal(
+    <div className="picker-back" onClick={onClose}>
+      <div className="picker" style={style} role="menu" onClick={(e) => e.stopPropagation()}>
+        {options.map(([kind, label], i) => (
+          <button key={kind} role="menuitem" className={'chip float' + (current === kind ? ' mine' : '')} style={{ ...chipStyle(kind), animationDelay: (up ? options.length - 1 - i : i) * 55 + 'ms' }} onClick={() => onPick(kind)}>{label}</button>
+        ))}
+      </div>
+    </div>, document.body);
 }
 
 const GalleryTag = ({ path, className = 'gal-tag' }) => isGallery(path) ? <span className={className}>Из галереи</span> : null;
@@ -125,6 +130,23 @@ const IPause = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
 const IResume = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" /></svg>;
 
 export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onFinish, onPause, onDelete, compact }) {
+  const [picker, setPicker] = useState(null);
+  const [list, setList] = useState(false);
+  const [glow, setGlow] = useState(null);
+  const ref = useRef(null);
+  const cheer = (kind) => { setGlow({ kind, n: Date.now() }); };
+  useEffect(() => { if (!glow) return; const t = setTimeout(() => setGlow(null), 2200); return () => clearTimeout(t); }, [glow]);
+  // Автор видит сияние, когда впервые замечает новую реакцию
+  const fresh = task.user_id === me ? (task.likes || []).filter((l) => l.user_id !== me).map((l) => [task.id + ':' + l.user_id + ':' + l.kind, l.kind]) : [];
+  const freshKey = fresh.map((f) => f[0]).join();
+  useEffect(() => {
+    if (!freshKey || !ref.current) return;
+    const seen = readSeen(), news = fresh.filter(([k]) => !seen.includes(k));
+    if (!news.length) return;
+    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect(); addSeen(news.map((f) => f[0])); cheer(news[news.length - 1][1]); }, { threshold: .6 });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [freshKey]);
   const [video, setVideo] = useState(null);
   const [menu, setMenu] = useState(false);
   const [both, setBoth] = useState(false);
@@ -144,20 +166,33 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
     </div>
   );
   const status = <><span className={'st-dot' + (done ? ' done' : onHold ? ' hold' : '')} />{done ? 'Завершено' : onHold ? 'На паузе' : 'В процессе'}</>;
+  const options = done ? REACTIONS : LIVE_REACTIONS;
+  const current = (task.likes || []).find((l) => l.user_id === me)?.kind;
+  const openPicker = (el) => setPicker(el.getBoundingClientRect());
+  const pick = (kind) => { setPicker(null); if (kind !== current) cheer(kind); onReact(task, kind === current ? null : kind); };
+  const chips = <Chips task={task} me={me} onPickerOpen={openPicker} onList={() => setList(true)} />;
+  const reactBtn = !mine && !current && <button className="react-btn" onClick={(e) => openPicker(e.currentTarget)}>Отреагировать</button>;
+  const halo = glow && <span key={glow.n} className="halo" style={chipStyle(glow.kind)} aria-hidden="true" />;
   const foot = !done && <div className="post-foot">
     {mine ? <>
       {onPause && <button className="pause-btn" onClick={() => onPause(task, !onHold)}>{onHold ? <><IResume /> Продолжить</> : <><IPause /> Пауза</>}</button>}
       <button className="finish-btn" onClick={() => onFinish(task)}><ICheck size={16} sw={2.4} /> Завершить</button>
-    </> : <button className="finish-btn" onClick={() => onStartOwn(task)}>Я тоже начну</button>}
+    </> : <>
+      {reactBtn && <span className="foot-left">{reactBtn}</span>}
+      <button className="finish-btn" onClick={() => onStartOwn(task)}>Я тоже начну</button>
+    </>}
   </div>;
   const modals = <>
+    {picker && <Picker at={picker} options={options} current={current} onPick={pick} onClose={() => setPicker(null)} />}
+    {list && <ReactionsList likes={task.likes} onOpenProfile={onOpenProfile} onClose={() => setList(false)} />}
     {both && <BothModal task={task} onClose={() => setBoth(false)} />}
     {video && <VideoModal {...video} onClose={() => setVideo(null)} />}
   </>;
 
   // Профиль: компактная строка — фото, название, статус. Нажатие на фото открывает «До» / «После».
   if (compact) return (
-    <article className="post-row">
+    <article className="post-row" ref={ref}>
+      {halo}
       <div className="row-main">
         <button className="row-pic" onClick={() => (done ? setBoth(true) : setVideo({ path: task.start_video_path, label: before }))} aria-label={done ? 'Смотреть «До» и «После»' : 'Смотреть «До»'}>
           <Preview path={task.start_video_path} />
@@ -169,14 +204,16 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
         </div>
         {menuEl}
       </div>
+      {chips}
+      {done && reactBtn && <div className="chips">{reactBtn}</div>}
       {foot}
-      {done && <Reactions task={task} me={me} onReact={onReact} onOpenProfile={onOpenProfile} />}
       {modals}
     </article>
   );
 
   return (
-    <article className="post">
+    <article className="post" ref={ref}>
+      {halo}
       <div className="post-head">
         <button className="plain" onClick={() => onOpenProfile(task.user_id)} aria-label={'Профиль ' + task.profile?.handle}>
           <Avatar profile={task.profile} size={40} />
@@ -203,11 +240,12 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
             </button>}
       </div>
 
+      {chips}
+      {done && reactBtn && <div className="chips">{reactBtn}</div>}
       {foot}
 
       {done && <>
         {task.feel_note && <div className="post-note">«{task.feel_note}»</div>}
-        <Reactions task={task} me={me} onReact={onReact} onOpenProfile={onOpenProfile} />
       </>}
       {modals}
     </article>

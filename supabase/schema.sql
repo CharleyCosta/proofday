@@ -52,7 +52,9 @@ create table if not exists public.likes (
 );
 -- Реакции словами: таблица likes хранит, какую именно реакцию поставили.
 alter table public.likes add column if not exists kind text not null default 'support'
-  check (kind in ('krasava', 'inspired', 'respect', 'hard', 'metoo', 'support'));
+  check (kind in ('krasava', 'inspired', 'respect', 'hard', 'metoo', 'support', 'go', 'withyou'));
+alter table public.likes drop constraint if exists likes_kind_check;
+alter table public.likes add constraint likes_kind_check check (kind in ('krasava', 'inspired', 'respect', 'hard', 'metoo', 'support', 'go', 'withyou'));
 
 create table if not exists public.checkins (
   user_id uuid not null references public.profiles (id) on delete cascade,
