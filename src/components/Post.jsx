@@ -213,7 +213,7 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
       <button className="finish-btn" onClick={() => onFinish(task)}><ICheck size={16} sw={2.4} /> Завершить</button>
     </> : <>
       {reactBtn && <span className="foot-left">{reactBtn}</span>}
-      <button className="finish-btn" onClick={() => onStartOwn(task)}>Я тоже начну</button>
+      <button className="finish-btn" onClick={() => onStartOwn(task)}>Тоже начну</button>
     </>}
   </div>;
   const modals = <>
