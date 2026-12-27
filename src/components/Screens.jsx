@@ -86,12 +86,12 @@ export function Activity({ onOpenProfile, onSeen }) {
       {!items && <div className="muted pad center">Загружаю…</div>}
       {items && items.length === 0 && <div className="muted pad center">Здесь появятся реакции и новые подписчики.</div>}
       {(items || []).map((a, i) => (
-        <div key={i} className="list-row">
+        <button key={i} className="list-row activity-row" onClick={() => a.who && onOpenProfile(a.who.id)}>
           <Avatar profile={a.who} size={40} />
           <div className="grow small"><b>{a.who?.handle}</b> {a.text}</div>
           <div className="tiny muted2">{ago(a.at)}</div>
           {new Date(a.at).getTime() > seen.at && <span className="unread-dot" aria-label="Новое" />}
-        </div>
+        </button>
       ))}
       {openNews && <NewsSheet onClose={() => setOpenNews(false)} />}
     </div>

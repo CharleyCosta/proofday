@@ -126,10 +126,10 @@ function supabaseApi() {
 
     async activity() {
       const id = await uid();
-      const likesQ = (cols) => sb.from('likes').select(cols + ', task:tasks!inner(title, user_id), profile:profiles(handle, name, avatar_color)').eq('task.user_id', id).neq('user_id', id).order('created_at', { ascending: false }).limit(30);
+      const likesQ = (cols) => sb.from('likes').select(cols + ', task:tasks!inner(title, user_id), profile:profiles(id, handle, name, avatar_color)').eq('task.user_id', id).neq('user_id', id).order('created_at', { ascending: false }).limit(30);
       let likes;
       try { likes = check(await likesQ('created_at, kind')); } catch (e) { if (!noKind(e)) throw e; likes = check(await likesQ('created_at')); }
-      const follows = check(await sb.from('follows').select('created_at, profile:profiles!follows_follower_id_fkey(handle, name, avatar_color)').eq('followee_id', id).order('created_at', { ascending: false }).limit(30));
+      const follows = check(await sb.from('follows').select('created_at, profile:profiles!follows_follower_id_fkey(id, handle, name, avatar_color)').eq('followee_id', id).order('created_at', { ascending: false }).limit(30));
       return [
         ...likes.map((l) => ({ at: l.created_at, who: l.profile, text: `«${reactionLabel(l.kind)}» — на «${l.task.title}»` })),
         ...follows.map((f) => ({ at: f.created_at, who: f.profile, text: 'подписался(-ась) на тебя' })),
