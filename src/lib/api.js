@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { dayKey, finishOpensAt } from './time.js';
+import { dayKey } from './time.js';
 import { reactionLabel } from './reactions.js';
 
 const SB_URL = import.meta.env.VITE_SUPABASE_URL;
@@ -230,7 +230,6 @@ function demoApi() {
     async completeTask(taskId, { video, sec, feel, feel_note }) {
       const t = db.tasks.find((x) => x.id === taskId);
       if (!t || t.done_at) throw new Error('Задача уже завершена');
-      if (Date.now() < finishOpensAt(t).getTime()) throw new Error('Закрыть задачу можно через 2 минуты после начала');
       const path = `${ME}/${taskId}-proof${video.gallery ? '-g' : ''}.${video.ext}`;
       await idbPut(path, video.blob);
       Object.assign(t, { proof_video_path: path, proof_video_sec: sec, feel, feel_note, done_at: new Date().toISOString() });

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
-import { ago, hm, shortDate, finishOpensAt } from '../lib/time.js';
+import { ago, hm, shortDate } from '../lib/time.js';
 import { isPhoto, isGallery } from '../lib/camera.js';
 import { Avatar, ICheck, IPlay, IPhoto, IClose } from './Icons.jsx';
 import { REACTIONS, reactionLabel } from '../lib/reactions.js';
@@ -130,14 +130,6 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
   const done = !!task.done_at;
   const onHold = !done && !!task.paused_at;
   const started = new Date(task.started_at);
-  const opensAt = finishOpensAt(task);
-  const [canFinish, setCanFinish] = useState(() => Date.now() >= opensAt.getTime());
-  // Без тикающего таймера: кнопка просто тихо станет активной, когда пройдут 2 минуты.
-  useEffect(() => {
-    if (done || !mine || canFinish) return;
-    const t = setTimeout(() => setCanFinish(true), opensAt.getTime() - Date.now() + 500);
-    return () => clearTimeout(t);
-  }, [done, mine, canFinish, opensAt.getTime()]);
 
   const before = 'До · ' + hm(started) + ' · ' + shortDate(started);
 
@@ -182,9 +174,7 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
       {!done && <div className="post-foot">
         {mine ? <>
           {onPause && <button className="pause-btn" onClick={() => onPause(task, !onHold)}>{onHold ? <><IResume /> Продолжить</> : <><IPause /> Пауза</>}</button>}
-          {canFinish
-            ? <button className="finish-btn" onClick={() => onFinish(task)}><ICheck size={16} sw={2.4} /> Завершить</button>
-            : <button className="finish-btn wait" disabled title="Закрыть задачу можно через 2 минуты после начала">Закрыть можно с {hm(opensAt)}</button>}
+          <button className="finish-btn" onClick={() => onFinish(task)}><ICheck size={16} sw={2.4} /> Завершить</button>
         </> : <button className="finish-btn" onClick={onStartOwn}>Я тоже начну</button>}
       </div>}
 

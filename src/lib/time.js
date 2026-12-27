@@ -35,6 +35,3 @@ export function plural(n, [one, few, many]) {
   return many;
 }
 
-// Закрыть задачу можно не раньше чем через 2 минуты после старта — чтобы не хитрили.
-export const MIN_TASK_MS = 2 * 60 * 1000;
-export const finishOpensAt = (t) => new Date(new Date(t.started_at).getTime() + MIN_TASK_MS);
