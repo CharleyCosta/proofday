@@ -626,17 +626,17 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .strip::before { content: ''; position: absolute; inset: -30px -44px; z-index: -1; background: rgba(5,5,6,.93); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); -webkit-mask-image: radial-gradient(closest-side, #000 74%, transparent); mask-image: radial-gradient(closest-side, #000 74%, transparent); pointer-events: none; }
 :root[data-theme="light"] .strip::before { background: rgba(255,255,255,.95); }
 .strip .chip { height: 32px; padding: 0 10px; transition: transform .14s ease, box-shadow .14s ease; }
-.strip .chip.hover { transform: scale(1.15); border-color: var(--rc); background: color-mix(in srgb, var(--rc) 30%, transparent); box-shadow: 0 0 16px color-mix(in srgb, var(--rc) 65%, transparent), inset 0 0 10px color-mix(in srgb, var(--rc) 40%, transparent); }
+.strip .chip.hover { transform: scale(1.15); border-color: var(--rc); background: color-mix(in srgb, var(--rc) 30%, transparent); box-shadow: 0 0 10px color-mix(in srgb, var(--rc) 40%, transparent), inset 0 0 8px color-mix(in srgb, var(--rc) 25%, transparent); }
 .react-hold { width: 40px; height: 40px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0; border-radius: 50%; border: 1px solid var(--border2); background: var(--glass); color: var(--text); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .chip.float { animation: float-up .45s cubic-bezier(.2,1.5,.4,1) backwards; }
 @keyframes float-up { from { opacity: 0; transform: translateY(26px) scale(.5); } }
 /* Сияние вокруг поста цветом реакции */
 @property --spin { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-.halo { position: absolute; inset: 2px 8px; z-index: 2; pointer-events: none; border-radius: 24px; padding: 2px; background: conic-gradient(from var(--spin), transparent 0deg, var(--rc) 90deg, transparent 180deg, var(--rc) 270deg, transparent 360deg); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; filter: drop-shadow(0 0 8px var(--rc)); animation: halo 2.1s ease forwards; }
+.halo { position: absolute; inset: 2px 8px; z-index: 2; pointer-events: none; border-radius: 24px; padding: 2px; background: conic-gradient(from var(--spin), transparent 0deg, var(--rc) 90deg, transparent 180deg, var(--rc) 270deg, transparent 360deg); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; filter: drop-shadow(0 0 4px color-mix(in srgb, var(--rc) 55%, transparent)); animation: halo 2.1s ease forwards; }
 @keyframes halo { 0% { opacity: 0; --spin: 0deg; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; --spin: 480deg; } }
 .gear { width: 68px; height: 40px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; color: var(--muted); }
 .gear.on { color: var(--text); }
 /* Поставленные реакции светятся: и текст, и обводка */
-.chip { text-shadow: 0 0 8px color-mix(in srgb, var(--rc, transparent) 80%, transparent); }
-.chips .chip:not(.more) { box-shadow: 0 0 10px color-mix(in srgb, var(--rc) 45%, transparent), inset 0 0 8px color-mix(in srgb, var(--rc) 28%, transparent); }
+.chip { text-shadow: 0 0 6px color-mix(in srgb, var(--rc, transparent) 40%, transparent); }
+.chips .chip:not(.more) { box-shadow: 0 0 6px color-mix(in srgb, var(--rc) 22%, transparent), inset 0 0 6px color-mix(in srgb, var(--rc) 13%, transparent); }
 :root[data-theme="light"] .chip { text-shadow: none; }
