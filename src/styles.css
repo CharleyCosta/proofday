@@ -640,3 +640,4 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .chip { text-shadow: 0 0 6px color-mix(in srgb, var(--rc, transparent) 40%, transparent); }
 .chips .chip:not(.more) { box-shadow: 0 0 6px color-mix(in srgb, var(--rc) 22%, transparent), inset 0 0 6px color-mix(in srgb, var(--rc) 13%, transparent); }
 :root[data-theme="light"] .chip { text-shadow: none; }
+.news-num { font-weight: 800; }

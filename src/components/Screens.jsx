@@ -52,7 +52,7 @@ function NewsSheet({ onClose }) {
         {CHANGELOG.map((n, k) => (
           <div key={n.id} className="news-item">
             <div className="news-date">{k === 0 && <span className="news-new">NEW</span>}{fmtDay(n.date)}</div>
-            <div className="news-text">{n.text}</div>
+            <div className="news-text">{n.text.split('\n').map((line, k) => { const [, num, rest] = line.match(/^(\d+\.)?(.*)$/); return <div key={k}>{num && <b className="news-num">{num}</b>}{rest}</div>; })}</div>
           </div>
         ))}
         <button className="btn btn-accent big full mt12" onClick={onClose}>Понятно</button>
