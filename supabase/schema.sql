@@ -40,6 +40,10 @@ create table if not exists public.follows (
   check (follower_id <> followee_id)
 );
 
+-- «Я тоже начну»: кто вдохновил на задачу.
+alter table public.tasks add column if not exists inspired_by uuid references public.profiles (id) on delete set null;
+create index if not exists tasks_inspired_by_idx on public.tasks (inspired_by) where inspired_by is not null;
+
 create table if not exists public.likes (
   task_id uuid not null references public.tasks (id) on delete cascade,
   user_id uuid not null references public.profiles (id) on delete cascade,

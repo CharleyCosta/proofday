@@ -70,11 +70,11 @@ function supabaseApi() {
       return { live: live.count || 0, doneToday: done.count || 0, recent };
     },
 
-    async createTask({ title, weight, visibility, video, sec }) {
+    async createTask({ title, weight, visibility, video, sec, inspiredBy }) {
       const id = await uid();
       const path = `${id}/${crypto.randomUUID()}-start${video.gallery ? '-g' : ''}.${video.ext}`;
       check(await sb.storage.from('videos').upload(path, video.blob, { contentType: video.type }));
-      return check(await sb.from('tasks').insert({ user_id: id, title, weight, visibility, start_video_path: path, start_video_sec: sec }).select(TASK_SELECT).single());
+      return check(await sb.from('tasks').insert({ user_id: id, title, weight, visibility, start_video_path: path, start_video_sec: sec, ...(inspiredBy && inspiredBy !== id ? { inspired_by: inspiredBy } : {}) }).select(TASK_SELECT).single());
     },
     async completeTask(taskId, { video, sec, feel, feel_note }) {
       const id = await uid();
@@ -130,7 +130,10 @@ function supabaseApi() {
       let likes;
       try { likes = check(await likesQ('created_at, kind')); } catch (e) { if (!noKind(e)) throw e; likes = check(await likesQ('created_at')); }
       const follows = check(await sb.from('follows').select('created_at, profile:profiles!follows_follower_id_fkey(id, handle, name, avatar_color)').eq('followee_id', id).order('created_at', { ascending: false }).limit(30));
+      // Кто начал свою задачу после «Я тоже начну» под твоей
+      const inspired = check(await sb.from('tasks').select('started_at, profile:profiles!tasks_user_id_fkey(id, handle, name, avatar_color)').eq('inspired_by', id).neq('user_id', id).order('started_at', { ascending: false }).limit(30));
       return [
+        ...inspired.map((t) => ({ at: t.started_at, who: t.profile, text: 'вдохновился(-ась) тобой и тоже начинает' })),
         ...likes.map((l) => ({ at: l.created_at, who: l.profile, text: `«${reactionLabel(l.kind)}» — на «${l.task.title}»` })),
         ...follows.map((f) => ({ at: f.created_at, who: f.profile, text: 'подписался(-ась) на тебя' })),
       ].sort((a, b) => b.at.localeCompare(a.at));
@@ -220,11 +223,11 @@ function demoApi() {
       };
     },
 
-    async createTask({ title, weight, visibility, video, sec }) {
+    async createTask({ title, weight, visibility, video, sec, inspiredBy }) {
       const id = 't' + Date.now();
       const path = `${ME}/${id}-start${video.gallery ? '-g' : ''}.${video.ext}`;
       await idbPut(path, video.blob);
-      const t = { id, user_id: ME, title, weight, visibility, start_video_path: path, start_video_sec: sec, started_at: new Date().toISOString(), done_at: null };
+      const t = { id, user_id: ME, title, weight, visibility, start_video_path: path, start_video_sec: sec, started_at: new Date().toISOString(), done_at: null, inspired_by: inspiredBy || null };
       db.tasks.push(t); save(); return full(t);
     },
     async completeTask(taskId, { video, sec, feel, feel_note }) {
@@ -260,6 +263,7 @@ function demoApi() {
     async activity() {
       return [
         ...db.likes.filter((l) => l.user_id !== ME && db.tasks.find((t) => t.id === l.task_id)?.user_id === ME).map((l) => ({ at: l.at || '2026-01-01T12:00:00Z', who: prof(l.user_id), text: `«${reactionLabel(l.kind)}» — на «${db.tasks.find((t) => t.id === l.task_id).title}»` })),
+        ...db.tasks.filter((t) => t.inspired_by === ME && t.user_id !== ME).map((t) => ({ at: t.started_at, who: prof(t.user_id), text: 'вдохновился(-ась) тобой и тоже начинает' })),
         ...db.follows.filter((f) => f.followee_id === ME).map((f) => ({ at: f.at || '2026-01-01T12:00:00Z', who: prof(f.follower_id), text: 'подписался(-ась) на тебя' })),
       ];
     },

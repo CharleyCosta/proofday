@@ -122,7 +122,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
     onProfileSaved(saved); setEditing(false);
   };
 
-  const post = (t, compact) => <Post key={t.id} compact={compact} task={t} me={me.id} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={() => onStart()} onFinish={onFinish} onPause={isMe ? pause : null} onDelete={isMe ? remove : null} />;
+  const post = (t, compact) => <Post key={t.id} compact={compact} task={t} me={me.id} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={(x) => onStart({ inspiredBy: x.user_id })} onFinish={onFinish} onPause={isMe ? pause : null} onDelete={isMe ? remove : null} />;
 
   if (!profile) return <div className="scroll"><div className="muted pad center">Загружаю профиль…</div></div>;
 

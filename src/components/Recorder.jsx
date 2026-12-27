@@ -136,7 +136,7 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
       const video = { blob: clip.blob, type: clip.type, ext: clip.ext, gallery: clip.gallery };
       const saved = proof
         ? await api.completeTask(task.id, { video, sec: clip.sec, feel, feel_note: feelNote.trim() || null })
-        : await api.createTask({ title: title.trim() || 'Задача без названия', weight, visibility, video, sec: clip.sec });
+        : await api.createTask({ title: title.trim() || 'Задача без названия', weight, visibility, video, sec: clip.sec, inspiredBy: preset?.inspiredBy });
       if (!proof) return onDone(saved);
       const rect = (r) => r.current.getBoundingClientRect();
       setAnim({ saved, from: [rect(beforeRef), rect(afterRef)] });

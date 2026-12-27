@@ -148,7 +148,7 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
     {mine ? <>
       {onPause && <button className="pause-btn" onClick={() => onPause(task, !onHold)}>{onHold ? <><IResume /> Продолжить</> : <><IPause /> Пауза</>}</button>}
       <button className="finish-btn" onClick={() => onFinish(task)}><ICheck size={16} sw={2.4} /> Завершить</button>
-    </> : <button className="finish-btn" onClick={onStartOwn}>Я тоже начну</button>}
+    </> : <button className="finish-btn" onClick={() => onStartOwn(task)}>Я тоже начну</button>}
   </div>;
   const modals = <>
     {both && <BothModal task={task} onClose={() => setBoth(false)} />}
