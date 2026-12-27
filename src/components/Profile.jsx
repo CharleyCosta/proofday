@@ -47,7 +47,7 @@ function dayLabel(date) {
   return date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(date.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
 }
 
-// Чужой профиль: два последних дня с задачами открыты, как в ленте; остальные — за стрелкой
+// Профиль: два последних дня с задачами открыты, как в ленте; остальные — за стрелкой
 const DAYS_OPEN = 2;
 const DAYS_FIRST = 7;
 function PastDays({ days, post }) {
@@ -122,7 +122,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
     onProfileSaved(saved); setEditing(false);
   };
 
-  const post = (t, compact) => <Post key={t.id} compact={compact} task={t} me={me.id} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={(x) => onStart({ inspiredBy: x.user_id })} onFinish={onFinish} onPause={isMe ? pause : null} onDelete={isMe ? remove : null} />;
+  const post = (t) => <Post key={t.id} task={t} me={me.id} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={(x) => onStart({ inspiredBy: x.user_id })} onFinish={onFinish} onPause={isMe ? pause : null} onDelete={isMe ? remove : null} />;
 
   if (!profile) return <div className="scroll"><div className="muted pad center">Загружаю профиль…</div></div>;
 
@@ -138,8 +138,17 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
           <Avatar profile={profile} size={68} ring={live ? 'color-mix(in srgb, var(--text) 75%, transparent)' : 'var(--accent)'} />
         </div>
         {profile.bio && <div className="body mt10">{profile.bio}</div>}
-        <div className="muted small mt8"><b className="text">{counts.followers}</b> {plural(counts.followers, ['подписчик', 'подписчика', 'подписчиков'])} · <b className="text">{counts.following}</b> {plural(counts.following, ['подписка', 'подписки', 'подписок'])}</div>
-        {live && <div className="pill live-pill mt10"><span className="dot" />Сейчас делает: {live.title}</div>}
+        <div className="row between gap12" style={{ alignItems: 'flex-end' }}>
+          <div className="grow">
+          <div className="muted small mt8"><b className="text">{counts.followers}</b> {plural(counts.followers, ['подписчик', 'подписчика', 'подписчиков'])} · <b className="text">{counts.following}</b> {plural(counts.following, ['подписка', 'подписки', 'подписок'])}</div>
+          {live && <div className="pill live-pill mt10"><span className="dot" />Сейчас делает: {live.title}</div>}
+          </div>
+          {isMe && (
+            <button className={'gear' + (editing ? ' on' : '')} onClick={() => setEditing(!editing)} aria-label="Редактировать профиль" aria-expanded={editing}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+            </button>
+          )}
+        </div>
 
         <div className="grid3 gap8 mt14">
           <div className="stat"><div className="stat-num accent">{st.streak}</div><div className="stat-label">{plural(st.streak, ['день', 'дня', 'дней'])} подряд с галочкой</div></div>
@@ -156,12 +165,10 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
           <div className="tiny muted2 mt6">Пустая клетка — не провал. Пропуски — тоже часть пути.</div>
         </div>
 
-        <div className="grid2 gap8 mt12">
-          {isMe
-            ? <button className="btn btn-ghost" onClick={() => setEditing(!editing)}>{editing ? 'Закрыть' : 'Редактировать'}</button>
-            : <button className={'btn ' + (isFollowing ? 'btn-ghost' : 'btn-accent')} onClick={() => onToggleFollow(userId, !isFollowing)}>{isFollowing ? 'Вы подписаны' : 'Подписаться'}</button>}
+        {!isMe && <div className="grid2 gap8 mt12">
+          <button className={'btn ' + (isFollowing ? 'btn-ghost' : 'btn-accent')} onClick={() => onToggleFollow(userId, !isFollowing)}>{isFollowing ? 'Вы подписаны' : 'Подписаться'}</button>
           <button className="btn btn-ghost" onClick={share}>{copied ? 'Ссылка скопирована' : 'Поделиться'}</button>
-        </div>
+        </div>}
 
         {editing && (
           <div className="card-flat mt12 col gap8">
@@ -180,7 +187,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
       </div>
       {!tasks && <div className="muted pad center">Загружаю…</div>}
       {tasks && list.length === 0 && <div className="muted pad center">{isMe ? 'Здесь появятся твои задачи. Начни первую!' : 'Пока нет задач.'}</div>}
-      {isMe ? list.map((t) => post(t, true)) : <PastDays days={groupByDay(list)} post={post} />}
+      <PastDays days={groupByDay(list)} post={post} />
 
       {isMe && (
         <div className="pad col gap12">

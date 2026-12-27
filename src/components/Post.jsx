@@ -129,7 +129,7 @@ function Preview({ path }) {
 const IPause = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>;
 const IResume = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" /></svg>;
 
-export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onFinish, onPause, onDelete, compact }) {
+export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onFinish, onPause, onDelete }) {
   const [picker, setPicker] = useState(null);
   const [list, setList] = useState(false);
   const [glow, setGlow] = useState(null);
@@ -188,28 +188,6 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
     {both && <BothModal task={task} onClose={() => setBoth(false)} />}
     {video && <VideoModal {...video} onClose={() => setVideo(null)} />}
   </>;
-
-  // Профиль: компактная строка — фото, название, статус. Нажатие на фото открывает «До» / «После».
-  if (compact) return (
-    <article className="post-row" ref={ref}>
-      {halo}
-      <div className="row-main">
-        <button className="row-pic" onClick={() => (done ? setBoth(true) : setVideo({ path: task.start_video_path, label: before }))} aria-label={done ? 'Смотреть «До» и «После»' : 'Смотреть «До»'}>
-          <Preview path={task.start_video_path} />
-        </button>
-        <div className="grow">
-          <div className="row-title">{task.title}</div>
-          <div className="post-status">{status}<span className="muted2">· {ago(task.started_at)}{task.visibility === 'friends' ? ' · друзьям' : ''}{isGallery(task.start_video_path) || isGallery(task.proof_video_path) ? ' · из галереи' : ''}</span></div>
-          {done && task.feel_note && <div className="row-note">«{task.feel_note}»</div>}
-        </div>
-        {menuEl}
-      </div>
-      {chips}
-      {done && reactBtn && <div className="chips">{reactBtn}</div>}
-      {foot}
-      {modals}
-    </article>
-  );
 
   return (
     <article className="post" ref={ref}>
