@@ -578,3 +578,7 @@ textarea.start-input.feel-input { display: block; width: 100%; height: 112px; pa
 :root[data-theme="light"] .post .shot :is(.shot-tag, .shot-check, .thumb-play), :root[data-theme="light"] .post .shot .gal-tag { z-index: 2; }
 :root[data-theme="light"] .post .shot-check { box-shadow: 0 1px 3px rgba(0,0,0,.18); }
 :root[data-theme="light"] .fly { border: 0; box-shadow: 0 6px 16px rgba(0,0,0,.09), 0 2px 5px rgba(0,0,0,.05); }
+/* Крестик окна с фото — внизу, под большим пальцем; при прокрутке остаётся на месте */
+.modal-close { position: sticky; bottom: 0; display: flex; justify-content: center; margin-top: 14px; }
+.modal-close .icon-btn { width: 52px; height: 52px; background: var(--card); }
+.modal-box .h3 { overflow-wrap: anywhere; }

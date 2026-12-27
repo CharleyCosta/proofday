@@ -71,12 +71,13 @@ export function VideoModal({ path, label, onClose }) {
   return (
     <div className="modal" onClick={onClose}>
       <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-        <div className="row between"><div className="h3">{label}</div><button className="icon-btn" onClick={onClose} aria-label="Закрыть"><IClose size={18} /></button></div>
+        <div className="h3">{label}</div>
         {url && (isPhoto(path)
           ? <div className="gal-wrap"><img src={url} className="modal-video" alt={label} /><GalleryTag path={path} /></div>
           : <video src={url} className="modal-video" autoPlay controls playsInline loop />)}
         {!url && !failed && <div className="muted pad">Загружаю…</div>}
         {failed && <div className="muted pad">Пруф недоступен. В демо-режиме у примеров нет видео и фото — сними свою задачу.</div>}
+        <div className="modal-close"><button className="icon-btn" onClick={onClose} aria-label="Закрыть"><IClose size={20} /></button></div>
       </div>
     </div>
   );
@@ -102,9 +103,10 @@ function BothModal({ task, onClose }) {
   return (
     <div className="modal" onClick={onClose}>
       <div className="modal-box ba-box" onClick={(e) => e.stopPropagation()}>
-        <div className="row between"><div className="h3">{task.title}</div><button className="icon-btn" onClick={onClose} aria-label="Закрыть"><IClose size={18} /></button></div>
+        <div className="h3">{task.title}</div>
         <Shot path={task.start_video_path} label={'До · ' + hm(new Date(task.started_at))} />
         <Shot path={task.proof_video_path} label={'После · ' + hm(new Date(task.done_at))} />
+        <div className="modal-close"><button className="icon-btn" onClick={onClose} aria-label="Закрыть"><IClose size={20} /></button></div>
       </div>
     </div>
   );
