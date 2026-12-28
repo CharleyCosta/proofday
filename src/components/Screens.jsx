@@ -1,3 +1,4 @@
+import { randomNick } from '../lib/nick.js';
 import { PASSWORD_MIN, PASSWORD_RULES, passwordOk } from '../lib/password.js';
 import { useEffect, useState } from 'react';
 import { api, DEMO } from '../lib/api.js';
@@ -173,15 +174,52 @@ export function Onboarding({ onSaved, onSignOut }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const clean = handle.toLowerCase().replace(/[^a-z0-9._]/g, '');
+  const [custom, setCustom] = useState(false); // false — анонимный вход с готовым ником
+  const [nick, setNick] = useState(randomNick);
+  const taken = (err) => err.message.includes('duplicate') || err.message.includes('unique');
+
+  const startAnon = async () => {
+    setBusy(true); setMsg('');
+    let next = nick;
+    for (let i = 0; i < 5; i++) {
+      try { onSaved(await api.saveProfile({ handle: next, name: next, bio: '' })); break; }
+      catch (err) {
+        if (!taken(err) || i === 4) { setMsg('Ошибка: ' + err.message); break; }
+        next = randomNick(); setNick(next);
+      }
+    }
+    setBusy(false);
+  };
 
   const submit = async (e) => {
     e.preventDefault();
     if (clean.length < 3) return setMsg('Ник — минимум 3 символа: латиница, цифры, точка или _.');
     setBusy(true); setMsg('');
     try { onSaved(await api.saveProfile({ handle: clean, name: name.trim() || clean, bio: bio.trim() })); }
-    catch (err) { setMsg(err.message.includes('duplicate') || err.message.includes('unique') ? 'Этот ник уже занят, выбери другой.' : 'Ошибка: ' + err.message); }
+    catch (err) { setMsg(taken(err) ? 'Этот ник уже занят, выбери другой.' : 'Ошибка: ' + err.message); }
     setBusy(false);
   };
+
+  if (!custom) return (
+    <div className="screen center-screen">
+      <div className="auth ob-anon">
+        <div className="h1">Твой ник готов</div>
+        <div className="nick-box">
+          <span className="nick-value" aria-live="polite">{nick}</span>
+          <button type="button" className="pass-eye" onClick={() => setNick(randomNick())} aria-label="Другой ник">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 3v4h-4" /></svg>
+          </button>
+        </div>
+        <div className="nick-note">Ты пока аноним. Имя не нужно.</div>
+        <button type="button" className="btn btn-accent full ob-start" onClick={startAnon} disabled={busy}>{busy ? 'Сохраняю…' : 'Начать'}</button>
+        <button type="button" className="ob-card" onClick={() => { setCustom(true); setMsg(''); }} disabled={busy}>
+          <b>Заполнить свой профиль</b><span>Свой ник, имя и пара слов о себе.</span>
+        </button>
+        {msg && <div className="error">{msg}</div>}
+        <button type="button" className="link-btn" onClick={onSignOut}>Выйти</button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="screen center-screen">
@@ -195,7 +233,7 @@ export function Onboarding({ onSaved, onSignOut }) {
         <input id="ob-bio" className="input" value={bio} maxLength={160} onChange={(e) => setBio(e.target.value)} placeholder="Например: борюсь с прокрастинацией публично" />
         <button className="btn btn-accent big full" disabled={busy}>{busy ? 'Сохраняю…' : 'Готово'}</button>
         {msg && <div className="error">{msg}</div>}
-        <button type="button" className="link-btn" onClick={onSignOut}>Выйти</button>
+        <button type="button" className="link-btn" onClick={() => { setCustom(false); setMsg(''); }}>Назад</button>
       </form>
     </div>
   );
