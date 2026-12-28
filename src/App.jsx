@@ -83,7 +83,6 @@ export default function App() {
     setRecorder(null);
     if (r.mode === 'start') {
       if (r.preset?.backlogId) api.removeBacklog(r.preset.backlogId).catch(() => {});
-      flash('Опубликовано. Тебя видят — вперёд!');
       tab('home');
     } else {
       flash('Галочка поставлена ✓');
