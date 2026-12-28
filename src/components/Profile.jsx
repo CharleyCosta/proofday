@@ -170,7 +170,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
         <div className="row between gap12" style={{ alignItems: 'flex-end' }}>
           <div className="grow">
           <div className="muted small mt8"><b className="text">{counts.followers}</b> {plural(counts.followers, ['подписчик', 'подписчика', 'подписчиков'])} · <b className="text">{counts.following}</b> {plural(counts.following, ['подписка', 'подписки', 'подписок'])}</div>
-          {live && <div className="pill live-pill mt10"><span className="dot" />Сейчас делает:<Ticker text={live.title} /></div>}
+          {live && <div className="pill live-pill mt10"><span className="dot" /><Ticker text={live.title} /></div>}
           </div>
         </div>
 
