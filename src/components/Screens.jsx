@@ -1,3 +1,4 @@
+import { PASSWORD_MIN, PASSWORD_RULES, passwordOk } from '../lib/password.js';
 import { useEffect, useState } from 'react';
 import { api, DEMO } from '../lib/api.js';
 import { ago } from '../lib/time.js';
@@ -108,6 +109,7 @@ export function Auth() {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (mode === 'signup' && !passwordOk(password)) { setMsg('Пароль пока не подходит — смотри подсказки под полем.'); return; }
     setBusy(true); setMsg('');
     await new Promise((r) => setTimeout(r, 2000)); // сначала 2 секунды анимации, потом вход
     try {
@@ -119,7 +121,7 @@ export function Auth() {
       }
     } catch (err) {
       const m = err.message || '';
-      setMsg(m.includes('Invalid login') ? 'Неверная почта или пароль.' : m.includes('already registered') ? 'Такая почта уже зарегистрирована — войди.' : m.includes('Password should') ? 'Пароль должен быть не короче 6 символов.' : 'Ошибка: ' + m);
+      setMsg(m.includes('Invalid login') ? 'Неверная почта или пароль.' : m.includes('already registered') ? 'Такая почта уже зарегистрирована — войди.' : m.includes('Password should') ? 'Пароль не подходит под правила — попробуй сложнее.' : 'Ошибка: ' + m);
     }
     setBusy(false);
   };
@@ -134,11 +136,16 @@ export function Auth() {
         <label className="label" htmlFor="au-email">Почта</label>
         <input id="au-email" className="input" type="email" required autoComplete="email" placeholder="you@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         <label className="label" htmlFor="au-pass">Пароль</label>
-        <div className="pass-wrap"><input id="au-pass" className="input" type={showPass ? 'text' : 'password'} required minLength={mode === 'signup' ? 8 : 6} placeholder="Минимум 8 символов" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} />
+        <div className="pass-wrap"><input id="au-pass" className="input" type={showPass ? 'text' : 'password'} required minLength={mode === 'signup' ? undefined : 6} placeholder={mode === 'signup' ? `Минимум ${PASSWORD_MIN} символов` : 'Твой пароль'} aria-describedby={mode === 'signup' ? 'pass-rules' : undefined} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={(e) => { setPassword(e.target.value); setMsg(''); }} />
           <button type="button" className="pass-eye" onClick={() => setShowPass(!showPass)} aria-label={showPass ? 'Скрыть пароль' : 'Показать пароль'} aria-pressed={showPass}>
             {showPass ? <IEyeOff size={20} /> : <IEye size={20} />}
           </button>
         </div>
+        {mode === 'signup' && (
+          <ul id="pass-rules" className="pass-rules" aria-live="polite">
+            {PASSWORD_RULES.map((r) => { const ok = r.ok(password); return <li key={r.id} className={ok ? 'ok' : ''}><span aria-hidden="true">{ok ? '✓' : '○'}</span>{r.label}<span className="sr-only">{ok ? ' — есть' : ' — не хватает'}</span></li>; })}
+          </ul>
+        )}
         <button className="btn btn-accent big full" disabled={busy}>{mode === 'signup' ? 'Создать аккаунт' : 'Войти'}</button>
         {msg && <div className="error">{msg}</div>}
         <button type="button" className="link-btn" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setMsg(''); }}>
