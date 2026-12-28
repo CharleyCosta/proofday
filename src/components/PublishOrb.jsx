@@ -1,84 +1,96 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
-// Загрузка при публикации: квадрат со скруглениями, как в логотипе, по краю бегают радужные блики.
-const S = 340, TAU = Math.PI * 2, N = 512;
+// Загрузка при публикации: квадрат со скруглениями, как в логотипе, по краю по часовой стрелке бегают радужные блики.
+// Рисует видеочип (WebGL) в полном разрешении экрана. Все размеры — в долях стороны холста.
+const VERT = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }';
+const FRAG = `
+precision highp float;
+uniform float size, t;
+const float PI = 3.14159265, HALF = 0.25, RC = 0.155;
 
-// Где точка находится вдоль контура (0…1), по часовой стрелке от начала верхней стороны.
-function along(dx, dy, half, rc) {
-  const e = half - rc, side = 2 * e, arc = rc * Math.PI / 2, total = 4 * (side + arc);
-  const cl = (v) => Math.max(-e, Math.min(e, v));
-  let s;
-  if (Math.abs(dx) > e && Math.abs(dy) > e) { // угол
-    const a = Math.atan2(dy - Math.sign(dy) * e, dx - Math.sign(dx) * e);
-    if (dx > 0 && dy < 0) s = side + (a + Math.PI / 2) * rc;
-    else if (dx > 0) s = 2 * side + arc + a * rc;
-    else if (dy > 0) s = 3 * side + 2 * arc + (a - Math.PI / 2) * rc;
-    else s = 4 * side + 3 * arc + (a + Math.PI) * rc;
-  } else if (Math.abs(dy) >= Math.abs(dx)) s = dy < 0 ? cl(dx) + e : 2 * side + 2 * arc + e - cl(dx);
-  else s = dx > 0 ? side + arc + cl(dy) + e : 3 * side + 3 * arc + e - cl(dy);
+// Где точка находится вдоль контура (0…1), по часовой стрелке от начала верхней стороны
+float along(vec2 d) {
+  float e = HALF - RC, side = 2.0 * e, arc = RC * PI / 2.0, total = 4.0 * (side + arc), s;
+  vec2 c = clamp(d, -e, e);
+  if (abs(d.x) > e && abs(d.y) > e) {
+    vec2 q = d - sign(d) * e;
+    float a = atan(q.y, q.x);
+    if (d.x > 0.0 && d.y < 0.0) s = side + (a + PI / 2.0) * RC;
+    else if (d.x > 0.0) s = 2.0 * side + arc + a * RC;
+    else if (d.y > 0.0) s = 3.0 * side + 2.0 * arc + (a - PI / 2.0) * RC;
+    else s = 4.0 * side + 3.0 * arc + (a + PI) * RC;
+  } else if (abs(d.y) >= abs(d.x)) s = d.y < 0.0 ? c.x + e : 2.0 * side + 2.0 * arc + e - c.x;
+  else s = d.x > 0.0 ? side + arc + c.y + e : 3.0 * side + 3.0 * arc + e - c.y;
   return s / total;
 }
 
-function prepare() {
-  const half = S * 0.25, rc = half * 0.62, c = S / 2, px = [];
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const dx = x + 0.5 - c, dy = y + 0.5 - c;
-    const qx = Math.abs(dx) - half + rc, qy = Math.abs(dy) - half + rc;
-    const sd = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - rc; // расстояние до контура
-    const fade = Math.max(0, Math.min(1, (c - Math.hypot(dx, dy)) / (c * 0.3)));
-    const inside = sd < 0 ? 0.072 + 0.07 * Math.max(0, 1 - Math.hypot(dx + half * 0.35, dy + half * 0.6) / (half * 1.6)) : 0;
-    if (!inside && (!fade || sd > S * 0.22)) continue;
-    px.push((y * S + x) * 4, Math.min(N - 1, Math.max(0, (along(dx, dy, half, rc) * N) | 0)), sd, fade, inside);
-  }
-  return Float32Array.from(px);
+float light(float p, float k) {
+  float main_ = pow(0.5 + 0.5 * cos(p - t), 5.0) * 1.5 * (0.75 + 0.25 * sin(t));
+  float second = pow(0.5 + 0.5 * cos(p - t * 2.0 - 2.2), 9.0) * 0.9;
+  float fine = 0.16 + 0.34 * pow(0.5 + 0.5 * sin(7.0 * p - t * 3.0 + k * 1.3), 3.0);
+  return main_ + second + fine * (0.45 + 0.55 * pow(0.5 + 0.5 * cos(p * 2.0 - t), 2.0));
 }
 
-function draw(ctx, img, px, t) {
-  const d = img.data;
-  const amp = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
-  const breathe = 0.75 + 0.25 * Math.sin(t);
-  for (let i = 0; i < N; i++) {
-    const a = i / N * TAU - Math.PI;
-    for (let k = 0; k < 3; k++) {
-      const p = a + (k - 1) * 0.11; // сдвиг цветов даёт радугу по краям
-      // свет бежит по часовой стрелке (фаза p - t), контур не шевелится
-      const main = Math.pow(0.5 + 0.5 * Math.cos(p - t), 5) * 1.5 * breathe;
-      const second = Math.pow(0.5 + 0.5 * Math.cos(p - t * 2 - 2.2), 9) * 0.9;
-      const fine = 0.16 + 0.34 * Math.pow(0.5 + 0.5 * Math.sin(7 * p - t * 3 + k * 1.3), 3);
-      amp[k][i] = main + second + fine * (0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.cos(p * 2 - t), 2));
-    }
+void main() {
+  vec2 d = vec2(gl_FragCoord.x, size - gl_FragCoord.y) / size - 0.5;
+  vec2 q = abs(d) - HALF + RC;
+  float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - RC;
+  float base = sd < 0.0 ? 0.072 + 0.07 * max(0.0, 1.0 - length(d + vec2(HALF * 0.35, HALF * 0.6)) / (HALF * 1.6)) : 0.0;
+  base *= clamp(0.5 - sd * size, 0.0, 1.0);
+  float p = along(d) * 2.0 * PI - PI;
+  vec3 v;
+  for (int k = 0; k < 3; k++) {
+    float f = float(k) - 1.0;
+    float a = light(p + f * 0.11, float(k));
+    float x = sd - f * 0.0018;
+    float core = exp(-(x * x) / (0.0068 * 0.0068)) * a * 1.25;
+    float glow = exp(-abs(x) / 0.016) * 0.07 * a * a * (x > 0.0 ? 1.0 : 0.6);
+    v[k] = core + glow;
   }
-  const v = [0, 0, 0];
-  for (let j = 0; j < px.length; j += 5) {
-    const o = px[j], i = px[j + 1], sd = px[j + 2], fade = px[j + 3], base = px[j + 4];
-    let m = 0;
-    for (let k = 0; k < 3; k++) {
-      const q = sd - (k - 1) * S * 0.0018, A = amp[k][i], w = S * 0.0075;
-      v[k] = (q * q < 9 * w * w ? Math.exp(-(q * q) / (w * w)) * A * 1.25 : 0) + Math.exp(-Math.abs(q) / (S * 0.016)) * 0.07 * A * A * (q > 0 ? 1 : 0.6);
-      if (v[k] > m) m = v[k];
-    }
-    const white = m > 1.05 ? (m - 1.05) * 0.5 : 0;
-    d[o] = ((v[0] + white) * fade + base) * 255; d[o + 1] = ((v[1] + white) * fade + base) * 255; d[o + 2] = ((v[2] + white) * fade + base) * 255; d[o + 3] = 255;
+  float white = max(0.0, max(v.r, max(v.g, v.b)) - 1.05) * 0.5;
+  float fade = clamp((0.5 - length(d)) / 0.15, 0.0, 1.0);
+  float noise = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) / 255.0 - 0.5 / 255.0; // чтобы свечение не шло полосами
+  gl_FragColor = vec4((v + white) * fade + base + noise, 1.0);
+}`;
+
+function start(canvas) {
+  const px = Math.min(1400, Math.round(canvas.clientWidth * (window.devicePixelRatio || 1)));
+  canvas.width = canvas.height = px;
+  const gl = canvas.getContext('webgl', { antialias: false, alpha: false });
+  if (!gl) return null;
+  const prog = gl.createProgram();
+  for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s);
   }
-  ctx.putImageData(img, 0, 0);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.viewport(0, 0, px, px);
+  gl.uniform1f(gl.getUniformLocation(prog, 'size'), px);
+  const time = gl.getUniformLocation(prog, 't');
+  return (t) => { gl.uniform1f(time, t); gl.drawArrays(gl.TRIANGLES, 0, 3); };
 }
 
 export default function PublishOrb({ done }) {
   const ref = useRef(null);
   useEffect(() => {
-    const ctx = ref.current.getContext('2d'), img = ctx.createImageData(S, S), px = prepare();
-    for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
+    const draw = start(ref.current);
+    if (!draw) { ref.current.classList.add('plain'); return undefined; } // без WebGL — просто контур
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let id; const t0 = performance.now();
-    const loop = (now) => { draw(ctx, img, px, (now - t0) / 2400 * TAU); if (!still) id = requestAnimationFrame(loop); };
+    const loop = (now) => { draw(((now - t0) / 2400 * Math.PI * 2) % (Math.PI * 2)); if (!still) id = requestAnimationFrame(loop); };
     id = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(id);
   }, []);
   return createPortal(
     <div className={'publish-orb' + (done ? ' done' : '')} role="status" aria-label="Публикую">
       <div className="orb-box">
-        <canvas ref={ref} width={S} height={S} />
+        <canvas ref={ref} />
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 18L18 6M9 6h9v9" /></svg>
       </div>
     </div>, document.body);

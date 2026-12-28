@@ -683,3 +683,4 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .publish-orb.done svg { animation: orb-fly .45s cubic-bezier(.5,-.3,.7,1) forwards; }
 @keyframes orb-fly { to { transform: translate(120%, -120%) scale(.8); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .publish-orb.done svg { animation: none; } }
+.publish-orb canvas.plain { box-sizing: border-box; width: 50%; height: 50%; margin: 25%; border: 1.5px solid rgba(255,255,255,.6); border-radius: 31%; }
