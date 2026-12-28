@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, DEMO } from './lib/api.js';
 import { THEMES, applyTheme } from './themes.js';
 import { IHome, ISearch, IPlus, IHeart, IUser, ISun, IMoon } from './components/Icons.jsx';
@@ -71,6 +71,12 @@ export default function App() {
     try { await api.follow(id, on); } catch (e) { flash('Не получилось: ' + e.message); api.followingIds().then(setFollowingIds); }
   };
 
+  // нижнее меню: стеклянная линза под активной вкладкой (n растёт при каждом переходе — перезапускает «пружинку»)
+  const navIdx = screen.name === 'home' ? 0 : screen.name === 'search' ? 1 : screen.name === 'activity' ? 3 : screen.name === 'profile' && screen.id === me?.id ? 4 : -1;
+  const lensRef = useRef({ idx: navIdx < 0 ? 0 : navIdx, n: 0 });
+  if (navIdx >= 0 && lensRef.current.idx !== navIdx) lensRef.current = { idx: navIdx, n: lensRef.current.n + 1 };
+  const lens = lensRef.current;
+
   if (user === undefined || (user && me === undefined)) return <div className="screen center-screen muted">Загрузка…</div>;
   if (!user) return <Auth />;
   if (!me) return <Onboarding onSaved={setMe} onSignOut={() => api.signOut()} />;
@@ -95,7 +101,7 @@ export default function App() {
       {recorder ? (
         <Recorder {...recorder} onDone={onRecorded} onClose={() => setRecorder(null)} />
       ) : (
-        <div className="screen">
+        <div className="screen has-nav">
           {screen.name === 'home' && (
             <header className="top">
               <div style={{ width: 68 }}>{DEMO && <span className="demo-badge">демо</span>}</div>
@@ -118,11 +124,14 @@ export default function App() {
               onSignOut={() => api.signOut()} reloadKey={reloadKey} />
           )}
           <nav className="nav">
-            <button className={screen.name === 'home' ? 'on' : ''} onClick={() => tab('home')} aria-label="Главная"><IHome size={26} /></button>
-            <button className={screen.name === 'search' ? 'on' : ''} onClick={() => tab('search')} aria-label="Поиск"><ISearch size={26} /></button>
-            <button className="nav-plus" onClick={() => setStartPick(true)} aria-label="Начать задачу"><IPlus size={22} /></button>
-            <button className={screen.name === 'activity' ? 'on' : ''} onClick={() => tab('activity')} aria-label={heartCount ? `Активность, новое: ${heartCount}` : 'Активность'}><span className="nav-ic"><IHeart size={26} />{heartCount > 0 && <span className="nav-badge">{heartCount > 99 ? '99+' : heartCount}</span>}</span></button>
-            <button className={screen.name === 'profile' && screen.id === me.id ? 'on' : ''} onClick={() => tab('profile')} aria-label="Профиль"><IUser size={26} /></button>
+            <div className="nav-bar">
+              <span className={'nav-lens' + (lens.n ? (lens.n % 2 ? ' sq-a' : ' sq-b') : '') + (navIdx < 0 ? ' off' : '')} style={{ '--i': lens.idx }} aria-hidden="true" />
+              <button className={screen.name === 'home' ? 'on' : ''} onClick={() => tab('home')} aria-label="Главная"><IHome size={26} /></button>
+              <button className={screen.name === 'search' ? 'on' : ''} onClick={() => tab('search')} aria-label="Поиск"><ISearch size={26} /></button>
+              <button className="nav-plus" onClick={() => setStartPick(true)} aria-label="Начать задачу"><IPlus size={22} /></button>
+              <button className={screen.name === 'activity' ? 'on' : ''} onClick={() => tab('activity')} aria-label={heartCount ? `Активность, новое: ${heartCount}` : 'Активность'}><span className="nav-ic"><IHeart size={26} />{heartCount > 0 && <span className="nav-badge">{heartCount > 99 ? '99+' : heartCount}</span>}</span></button>
+              <button className={screen.name === 'profile' && screen.id === me.id ? 'on' : ''} onClick={() => tab('profile')} aria-label="Профиль"><IUser size={26} /></button>
+            </div>
           </nav>
         </div>
       )}

@@ -57,10 +57,32 @@ button:disabled { cursor: default; opacity: 0.6; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--divider); margin: 8px 16px 0; flex-shrink: 0; }
 .tabs button { height: 44px; background: none; border: none; border-bottom: 2px solid transparent; color: var(--muted2); font-size: 15px; font-weight: 500; }
 .tabs button.on { color: var(--text); border-bottom-color: var(--text); }
-.nav { height: 64px; flex-shrink: 0; border-top: 1px solid var(--divider); background: var(--bg); display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; padding-bottom: env(safe-area-inset-bottom); box-sizing: content-box; }
-.nav button { height: 56px; background: none; border: none; color: var(--muted3); display: flex; align-items: center; justify-content: center; }
+/* нижнее меню: парящая стеклянная панель, лента прокручивается под ней */
+.nav { flex-shrink: 0; position: relative; z-index: 20; margin-top: calc(-76px - max(10px, env(safe-area-inset-bottom))); padding: 0 12px max(10px, env(safe-area-inset-bottom)); pointer-events: none; }
+.has-nav > .scroll::after { content: ''; display: block; height: calc(84px + max(10px, env(safe-area-inset-bottom))); }
+.nav-bar { position: relative; height: 64px; border-radius: 32px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; pointer-events: auto;
+  background: rgba(28,28,32,0.42); border: 1px solid rgba(255,255,255,0.12); box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), 0 12px 32px rgba(0,0,0,0.5);
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); }
+.nav button { position: relative; z-index: 1; height: 56px; background: none; border: none; color: var(--muted2); display: flex; align-items: center; justify-content: center; border-radius: 22px; }
+.nav button > svg, .nav .nav-ic { transition: color .3s ease, transform .45s cubic-bezier(.34,1.56,.64,1), filter .3s ease; }
 .nav button.on { color: var(--text); }
-.nav .nav-plus { width: 52px; height: 44px; margin: 0 auto; border-radius: 14px; background: var(--accent); color: var(--onAccent); }
+.nav button.on > svg, .nav button.on .nav-ic { transform: scale(1.1); filter: drop-shadow(0 0 6px rgba(255,255,255,0.35)); }
+.nav .nav-plus { width: 52px; height: 44px; margin: 0 auto; border-radius: 14px; background: var(--accent); color: var(--onAccent); transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
+.nav .nav-plus:active { transform: scale(.88); transition-duration: .08s; }
+/* линза: перетекает к вкладке и пружинит */
+.nav-lens { position: absolute; top: 6px; height: 50px; width: 62px; border-radius: 25px; left: calc(var(--i) * 20% + 10% - 31px);
+  background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05)); border: 1px solid rgba(255,255,255,0.18);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), inset 0 -6px 14px rgba(255,255,255,0.05), 0 6px 16px rgba(0,0,0,0.35);
+  transition: left .55s cubic-bezier(.34,1.4,.55,1), opacity .25s ease; }
+.nav-lens.off { opacity: 0; }
+.nav-lens.sq-a { animation: lens-sq-a .55s ease-out; }
+.nav-lens.sq-b { animation: lens-sq-b .55s ease-out; }
+@keyframes lens-sq-a { 0% { transform: scale(1, 1); } 30% { transform: scale(1.32, .84); } 62% { transform: scale(.94, 1.06); } 100% { transform: scale(1, 1); } }
+@keyframes lens-sq-b { 0% { transform: scale(1, 1); } 30% { transform: scale(1.32, .84); } 62% { transform: scale(.94, 1.06); } 100% { transform: scale(1, 1); } }
+[data-theme="light"] .nav-bar { background: rgba(255,255,255,0.5); border-color: rgba(255,255,255,0.75); box-shadow: inset 0 1px 0 #fff, 0 12px 32px rgba(22,23,26,0.14); }
+[data-theme="light"] .nav-lens { background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.6)); border-color: rgba(0,0,0,0.06); box-shadow: inset 0 1px 0 #fff, 0 6px 16px rgba(22,23,26,0.12); }
+[data-theme="light"] .nav button.on > svg, [data-theme="light"] .nav button.on .nav-ic { filter: none; }
+@media (prefers-reduced-motion: reduce) { .nav-lens, .nav button > svg, .nav .nav-ic, .nav .nav-plus { transition: none; animation: none !important; } }
 
 /* карточки */
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; }
@@ -252,9 +274,8 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 .thumb { border-radius: 14px; color: var(--text); }
 
 /* навигация: стеклянная панель */
-.nav { background: color-mix(in srgb, var(--bg) 62%, transparent); -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%); border-top: 1px solid var(--divider); }
 .nav .nav-plus { width: 58px; height: 40px; border-radius: 999px; }
-.toast { border-radius: 999px; font-weight: 500; bottom: 88px; }
+.toast { border-radius: 999px; font-weight: 500; bottom: calc(86px + max(10px, env(safe-area-inset-bottom))); }
 .viewfinder { border-radius: 28px; border-color: var(--glassBorder); }
 .rec-badge { font-weight: 500; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .vf-quote-head { font-weight: 500; }
