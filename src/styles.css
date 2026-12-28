@@ -751,3 +751,11 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .live-wrap.leave .live-pill { opacity: 0; transform: scale(.92); }
 @keyframes live-in { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .glass-loader, .gl-sheen, .has-nav > .scroll, .has-nav > .top, .has-nav > .tabs, .has-nav.slide-in > *, .tab-ghost, .live-wrap { animation: none; } .live-wrap, .live-wrap .live-pill { transition: none; } }
+/* «Сейчас в деле» — компактнее (~на 40% ниже) */
+:root .card.pulse { padding: 11px 16px 10px; border-radius: 22px; }
+.card.pulse .pulse-head { padding-bottom: 8px; margin-bottom: 8px; }
+.card.pulse .pulse-title { font-size: 13px; }
+.card.pulse .pulse-sub { font-size: 11px; }
+.card.pulse .pulse-num { font-size: 32px; }
+.card.pulse .pulse-lbl { font-size: 12.5px; line-height: 1.35; margin-top: 4px; }
+.card.pulse .ticker { margin-top: 8px; padding-top: 8px; font-size: 12px; }

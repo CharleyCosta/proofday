@@ -187,8 +187,8 @@ function Pulse({ pulse }) {
       <div className="pulse-body">
         <div className="pulse-num">{pulse ? live.toLocaleString('ru-RU') : '…'}</div>
         <div className="pulse-lbl">
-          {pulse && live === 0 ? <>Пока никто не начал.<br />Можешь быть первым.</>
-            : <>{plural(live, ['человек сейчас что-то делает', 'человека сейчас что-то делают', 'человек сейчас что-то делают'])}.<br />Ты не один.</>}
+          {pulse && live === 0 ? <>Пока никто не начал. Можешь быть первым.</>
+            : <>{plural(live, ['человек сейчас что-то делает', 'человека сейчас что-то делают', 'человек сейчас что-то делают'])}. Ты не один.</>}
         </div>
       </div>
       {item && <div className="ticker"><span className="accent">✓</span> Только что: <b>{item.profile?.handle}</b> закрыл(а) «{item.title}»</div>}
