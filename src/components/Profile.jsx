@@ -177,6 +177,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
             <label className="label" htmlFor="ed-bio">О себе</label>
             <input id="ed-bio" className="input" value={form.bio} maxLength={160} onChange={(e) => setForm({ ...form, bio: e.target.value })} />
             <button className="btn btn-accent mt8" onClick={saveEdit}>Сохранить</button>
+            <button type="button" className="btn btn-ghost" onClick={onSignOut}>Выйти из аккаунта</button>
           </div>
         )}
       </div>
@@ -188,12 +189,6 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
       {!tasks && <div className="muted pad center">Загружаю…</div>}
       {tasks && list.length === 0 && <div className="muted pad center">{isMe ? 'Здесь появятся твои задачи. Начни первую!' : 'Пока нет задач.'}</div>}
       <PastDays days={groupByDay(list)} post={post} />
-
-      {isMe && (
-        <div className="pad col gap12">
-          <button className="btn btn-ghost" onClick={onSignOut}>Выйти из аккаунта</button>
-        </div>
-      )}
     </div>
   );
 }
