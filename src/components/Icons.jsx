@@ -28,6 +28,11 @@ export function TempoFace({ mood = 'calm', size = 56 }) {
   );
 }
 
+// Загрузка в стиле стеклянного меню: маленькая стеклянная капсула, по ней пробегает блик
+export const GlassLoader = ({ label = 'Загрузка' }) => (
+  <div className="glass-loader" role="status" aria-label={label}><span className="gl-pill"><span className="gl-sheen" /></span></div>
+);
+
 export function Avatar({ profile, size = 36, ring }) {
   const letter = (profile?.name || profile?.handle || '?').trim().charAt(0).toUpperCase();
   return (

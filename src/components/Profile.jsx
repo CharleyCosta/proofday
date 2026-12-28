@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { api } from '../lib/api.js';
 import { dayKey, isStale, plural } from '../lib/time.js';
-import { Avatar, IBack } from './Icons.jsx';
+import { Avatar, IBack, GlassLoader } from './Icons.jsx';
 import Post from './Post.jsx';
 
 function stats(tasks) {
@@ -100,6 +100,27 @@ function Ticker({ text }) {
   );
 }
 
+// Плашка «в процессе»: на паузе тает, а всё ниже поднимается с лёгкой пружинкой (как линза в меню)
+function LivePill({ title }) {
+  const [shown, setShown] = useState(title || null);
+  const [leave, setLeave] = useState(false);
+  const box = useRef(null);
+  useEffect(() => {
+    if (title) { setShown(title); setLeave(false); return undefined; }
+    if (!shown) return undefined;
+    if (box.current) box.current.style.setProperty('--h', box.current.offsetHeight + 'px');
+    setLeave(true);
+    const t = setTimeout(() => { setShown(null); setLeave(false); }, 650);
+    return () => clearTimeout(t);
+  }, [title]);
+  if (!shown) return null;
+  return (
+    <div ref={box} className={'live-wrap' + (leave ? ' leave' : '')}>
+      <div className="pill live-pill mt10"><span className="dot" /><Ticker text={shown} /></div>
+    </div>
+  );
+}
+
 export default function Profile({ userId, me, isFollowing, onToggleFollow, onBack, onFinish, onOpenProfile, onStart, onProfileSaved, onSignOut, reloadKey }) {
   const isMe = userId === me.id;
   const [profile, setProfile] = useState(isMe ? me : null);
@@ -148,7 +169,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
 
   const post = (t) => <Post key={t.id} task={t} me={me.id} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={(x) => onStart({ inspiredBy: x.user_id })} onFinish={onFinish} onPause={isMe ? pause : null} onDelete={isMe ? remove : null} />;
 
-  if (!profile) return <div className="scroll"><div className="muted pad safe-top center">Загружаю профиль…</div></div>;
+  if (!profile) return <div className="scroll"><div className="safe-top"><GlassLoader label="Загружаю профиль" /></div></div>;
 
   return (
     <div className="scroll">
@@ -170,7 +191,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
         <div className="row between gap12" style={{ alignItems: 'flex-end' }}>
           <div className="grow">
           <div className="muted small mt8"><b className="text">{counts.followers}</b> {plural(counts.followers, ['подписчик', 'подписчика', 'подписчиков'])} · <b className="text">{counts.following}</b> {plural(counts.following, ['подписка', 'подписки', 'подписок'])}</div>
-          {live && <div className="pill live-pill mt10"><span className="dot" /><Ticker text={live.title} /></div>}
+          <LivePill title={live?.title} />
           </div>
         </div>
 
@@ -226,7 +247,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
         <button className={tab === 'all' ? 'on' : ''} onClick={() => setTab('all')}>Задачи</button>
         <button className={tab === 'done' ? 'on' : ''} onClick={() => setTab('done')}>Сделано</button>
       </div>
-      {!tasks && <div className="muted pad center">Загружаю…</div>}
+      {!tasks && <GlassLoader label="Загружаю задачи" />}
       {tasks && list.length === 0 && <div className="muted pad center">{isMe ? 'Здесь появятся твои задачи. Начни первую!' : 'Пока нет задач.'}</div>}
       <PastDays days={groupByDay(list)} post={post} />
     </div>

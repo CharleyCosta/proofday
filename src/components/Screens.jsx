@@ -3,7 +3,7 @@ import { PASSWORD_MIN, PASSWORD_RULES, passwordOk } from '../lib/password.js';
 import { useEffect, useState } from 'react';
 import { api, DEMO } from '../lib/api.js';
 import { ago } from '../lib/time.js';
-import { Avatar, IEye, IEyeOff } from './Icons.jsx';
+import { Avatar, IEye, IEyeOff, GlassLoader } from './Icons.jsx';
 import LogoMark from './LogoMark.jsx';
 import { CHANGELOG, newsUnread, markNewsRead, markHeartSeen, heartSeenAt, fmtDay } from '../lib/changelog.js';
 
@@ -18,7 +18,7 @@ export function Search({ me, followingIds, onToggleFollow, onOpenProfile }) {
     <div className="scroll pad safe-top">
       <div className="h1">Поиск</div>
       <input className="input mt14" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Найти людей" aria-label="Найти людей" />
-      {!people && <div className="muted pad center">Ищу…</div>}
+      {!people && <GlassLoader label="Ищу" />}
       {people && people.length === 0 && <div className="muted pad center">Никого не нашлось.</div>}
       {(people || []).map((p) => {
         const f = followingIds.includes(p.id);
@@ -85,7 +85,7 @@ export function Activity({ onOpenProfile, onSeen }) {
           {unreadNews && <span className="unread-dot" aria-label="Не прочитано" />}
         </button>
       )}
-      {!items && <div className="muted pad center">Загружаю…</div>}
+      {!items && <GlassLoader />}
       {items && items.length === 0 && <div className="muted pad center">Здесь появятся реакции и новые подписчики.</div>}
       {(items || []).map((a, i) => (
         <button key={i} className="list-row activity-row" onClick={() => a.who && onOpenProfile(a.who.id)}>

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { api } from '../lib/api.js';
 import { ago, hm, shortDate } from '../lib/time.js';
 import { isPhoto, isGallery } from '../lib/camera.js';
-import { Avatar, ICheck, IPlay, IPhoto, IClose } from './Icons.jsx';
+import { Avatar, ICheck, IPlay, IPhoto, IClose, GlassLoader } from './Icons.jsx';
 import { REACTIONS, LIVE_REACTIONS, reactionLabel, reactionColor } from '../lib/reactions.js';
 
 // Какие чужие реакции автор уже видел — чтобы сияние играло один раз
@@ -112,7 +112,7 @@ export function VideoModal({ path, label, onClose }) {
         {url && (isPhoto(path)
           ? <div className="gal-wrap"><img src={url} className="modal-video" alt={label} /><GalleryTag path={path} /></div>
           : <video src={url} className="modal-video" autoPlay controls playsInline loop />)}
-        {!url && !failed && <div className="muted pad">Загружаю…</div>}
+        {!url && !failed && <GlassLoader label="Загружаю пруф" />}
         {failed && <div className="muted pad">Пруф недоступен. В демо-режиме у примеров нет видео и фото — сними свою задачу.</div>}
         <div className="modal-close"><button className="icon-btn" onClick={onClose} aria-label="Закрыть"><IClose size={20} /></button></div>
       </div>
@@ -130,7 +130,7 @@ function Shot({ path, label }) {
       {url && (isPhoto(path)
         ? <div className="gal-wrap"><img src={url} className="ba-media" alt={label} /><GalleryTag path={path} /></div>
         : <video src={url} className="ba-media" controls playsInline loop />)}
-      {!url && !failed && <div className="muted pad">Загружаю…</div>}
+      {!url && !failed && <GlassLoader label="Загружаю пруф" />}
       {failed && <div className="muted pad">Пруф недоступен.</div>}
     </div>
   );

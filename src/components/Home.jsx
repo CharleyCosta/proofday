@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { isStale, plural } from '../lib/time.js';
 import { tempoAdvice, fitTag, WEIGHTS } from '../lib/tempo.js';
-import { TempoFace, IClose } from './Icons.jsx';
+import { TempoFace, IClose, GlassLoader } from './Icons.jsx';
 import Post from './Post.jsx';
 
 const today = () => new Date().toDateString();
@@ -263,7 +263,7 @@ export default function Home({ me, followingIds, paused, reloadKey, onStart, onF
         </div>
         <div className="mt14 divider-top">
           {error && <div className="error pad">{error}</div>}
-          {!tasks && !error && <div className="muted pad center">Загружаю ленту…</div>}
+          {!tasks && !error && <GlassLoader label="Загружаю ленту" />}
           {tasks && visible.length === 0 && (
             <div className="muted pad center">{tab === 'following' ? 'Подпишись на кого-нибудь в поиске — их задачи появятся здесь.' : 'Пока пусто. Начни первую задачу!'}</div>
           )}
