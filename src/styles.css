@@ -689,3 +689,9 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 
 /* экраны без шапки: отступ под статус-бар iPhone */
 .safe-top { padding-top: max(16px, env(safe-area-inset-top)); }
+
+/* ярлык на iPhone: экран не тянется резинкой, списки внутри прокручиваются без отскока */
+@media (display-mode: standalone) {
+  html, body { overflow: hidden; overscroll-behavior: none; }
+  * { overscroll-behavior-y: none; }
+}
