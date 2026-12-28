@@ -3,7 +3,7 @@ import { api } from '../lib/api.js';
 import { cached, remember } from '../lib/cache.js';
 import { isStale, plural } from '../lib/time.js';
 import { tempoAdvice, fitTag, WEIGHTS } from '../lib/tempo.js';
-import { TempoFace, IClose, GlassLoader } from './Icons.jsx';
+import { IClose, GlassLoader } from './Icons.jsx';
 import Post from './Post.jsx';
 
 const today = () => new Date().toDateString();
@@ -13,7 +13,6 @@ const today = () => new Date().toDateString();
 function Hero() {
   return (
     <section className="hero">
-      <div className="hero-orb"><TempoFace size={44} /></div>
       <h1 className="hero-title">Твой дневник прокрастинатора</h1>
       <p className="hero-sub">Ставь задачи, подтверждай их пруфами, делись достижениями и вдохновляй других.</p>
     </section>
