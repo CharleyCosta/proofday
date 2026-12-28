@@ -18,8 +18,7 @@ export default function App() {
   const [user, setUser] = useState(undefined);
   const [me, setMe] = useState(undefined);
   const [screen, setScreen] = useState({ name: 'home' });
-  const [tapIdx, setTapIdx] = useState(null);
-  const [leaving, setLeaving] = useState(false); // вкладка, нажатая только что: меню отвечает сразу, экран догружается следом
+  const [tapIdx, setTapIdx] = useState(null); // вкладка, нажатая только что: меню отвечает сразу, экран догружается следом
   const [history, setHistory] = useState([]);
   const [recorder, setRecorder] = useState(null);
   const [startPick, setStartPick] = useState(false); // «+» внизу — то же окно, что «Начать своё»
@@ -69,17 +68,34 @@ export default function App() {
   const flash = useCallback((m) => { setToast(m); setTimeout(() => setToast(''), 2600); }, []);
   const go = (s) => { setHistory((h) => [...h, screen]); setScreen(s); };
   const back = () => { setHistory((h) => { const prev = h[h.length - 1] || { name: 'home' }; setScreen(prev); return h.slice(0, -1); }); };
-  // переход между вкладками — «затухание»: старый экран гаснет, новый проявляется (см. .is-leaving и screen-in в styles.css)
-  const leaveTimer = useRef(0);
+  // переход между вкладками «как линза»: старый экран (его снимок) уезжает вбок, новый въезжает с той же стороны,
+  // куда едет линза меню, в одном темпе с ней. Двигается только transform — плавно на iPhone.
+  const screenRef = useRef(null);
+  const slideRef = useRef({ ghost: null, timer: 0 });
   const tab = (name) => {
     const idx = { home: 0, search: 1, activity: 3, profile: 4 }[name];
     setTapIdx(idx);
-    const go = () => { setLeaving(false); startTransition(() => { setHistory([]); setScreen(name === 'profile' ? { name, id: me.id } : { name }); }); };
-    clearTimeout(leaveTimer.current);
+    const go = () => startTransition(() => { setHistory([]); setScreen(name === 'profile' ? { name, id: me.id } : { name }); });
+    const el = screenRef.current, from = screenIdx >= 0 ? screenIdx : lensRef.current.idx;
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (idx === screenIdx || still) { go(); return; }
-    setLeaving(true);
-    leaveTimer.current = setTimeout(go, 120);
+    if (idx === screenIdx || still || !el) { go(); return; }
+    const sl = slideRef.current;
+    clearTimeout(sl.timer); sl.ghost?.remove(); el.classList.remove('slide-in');
+    const ghost = document.createElement('div');
+    ghost.className = 'tab-ghost'; ghost.setAttribute('aria-hidden', 'true');
+    for (const ch of el.children) {
+      if (ch.classList.contains('nav')) continue;
+      const c = ch.cloneNode(true); ghost.appendChild(c);
+      if (ch.scrollTop) c.scrollTop = ch.scrollTop;
+    }
+    el.style.setProperty('--dir', idx > from ? '-1' : '1'); // экран едет в ту же сторону, что и линза: вкладка правее — новая въезжает слева
+    el.appendChild(ghost);
+    ghost.querySelectorAll('.scroll').forEach((c, i) => { const o = el.querySelectorAll(':scope > .scroll')[i]; if (o) c.scrollTop = o.scrollTop; });
+    void el.offsetWidth; // перезапуск анимации при быстрых нажатиях
+    el.classList.add('slide-in');
+    sl.ghost = ghost;
+    sl.timer = setTimeout(() => { ghost.remove(); el.classList.remove('slide-in'); sl.ghost = null; }, 600);
+    go();
   };
 
   const toggleFollow = async (id, on) => {
@@ -119,7 +135,7 @@ export default function App() {
       {recorder ? (
         <Recorder {...recorder} onDone={onRecorded} onClose={() => setRecorder(null)} />
       ) : (
-        <div className={'screen has-nav' + (leaving ? ' is-leaving' : '')}>
+        <div className="screen has-nav" ref={screenRef}>
           {screen.name === 'home' && (
             <header className="top">
               <div style={{ width: 68 }}>{DEMO && <span className="demo-badge">демо</span>}</div>
