@@ -20,17 +20,17 @@ function prepare() {
 
 function draw(ctx, img, px, t) {
   const d = img.data;
-  const rad = [new Float32Array(N), new Float32Array(N), new Float32Array(N)], amp = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
+  const amp = [new Float32Array(N), new Float32Array(N), new Float32Array(N)];
   const breathe = 0.75 + 0.25 * Math.sin(t);
   for (let i = 0; i < N; i++) {
     const a = i / N * TAU - Math.PI;
     for (let k = 0; k < 3; k++) {
       const p = a + (k - 1) * 0.11; // сдвиг цветов даёт радугу по краям
-      rad[k][i] = S * (0.0055 * Math.sin(3 * p + t * 2) + 0.004 * Math.sin(5 * p - t * 3) + 0.0025 * Math.sin(2 * p + t)) + (k - 1) * S * 0.006 * Math.sin(a * 2 - t);
+      // контур ровный: по краю бегает только свет, всё в одну сторону
       const main = Math.pow(0.5 + 0.5 * Math.cos(p + t), 5) * 1.5 * breathe;
-      const second = Math.pow(0.5 + 0.5 * Math.cos(p - t * 2 + 2.2), 9) * 0.9;
+      const second = Math.pow(0.5 + 0.5 * Math.cos(p + t * 2 + 2.2), 9) * 0.9;
       const fine = 0.16 + 0.34 * Math.pow(0.5 + 0.5 * Math.sin(7 * p + t * 3 + k * 1.3), 3);
-      amp[k][i] = main + second + fine * (0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.cos(p * 2 - t), 2));
+      amp[k][i] = main + second + fine * (0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.cos(p * 2 + t), 2));
     }
   }
   const v = [0, 0, 0];
@@ -38,8 +38,8 @@ function draw(ctx, img, px, t) {
     const o = px[j], i = px[j + 1], sd = px[j + 2], fade = px[j + 3], base = px[j + 4];
     let m = 0;
     for (let k = 0; k < 3; k++) {
-      const q = sd - rad[k][i], A = amp[k][i], w = S * (0.0065 + 0.006 * Math.min(1, A));
-      v[k] = (q * q < 9 * w * w ? Math.exp(-(q * q) / (w * w)) * A * 1.25 : 0) + Math.exp(-Math.abs(q) / (S * 0.045)) * 0.2 * A * A * (q > 0 ? 1 : 0.6);
+      const q = sd - (k - 1) * S * 0.0045, A = amp[k][i], w = S * 0.008;
+      v[k] = (q * q < 9 * w * w ? Math.exp(-(q * q) / (w * w)) * A * 1.25 : 0) + Math.exp(-Math.abs(q) / (S * 0.022)) * 0.12 * A * A * (q > 0 ? 1 : 0.6);
       if (v[k] > m) m = v[k];
     }
     const white = m > 0.95 ? (m - 0.95) * 0.7 : 0;
