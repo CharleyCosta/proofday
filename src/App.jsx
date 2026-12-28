@@ -1,6 +1,7 @@
 import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { api, DEMO } from './lib/api.js';
 import { THEMES, applyTheme } from './themes.js';
+import { prefetchTabs } from './lib/cache.js';
 import { IHome, ISearch, IPlus, IHeart, IUser, ISun, IMoon } from './components/Icons.jsx';
 import Home, { StartSheet } from './components/Home.jsx';
 import Profile from './components/Profile.jsx';
@@ -17,7 +18,8 @@ export default function App() {
   const [user, setUser] = useState(undefined);
   const [me, setMe] = useState(undefined);
   const [screen, setScreen] = useState({ name: 'home' });
-  const [tapIdx, setTapIdx] = useState(null); // вкладка, нажатая только что: меню отвечает сразу, экран догружается следом
+  const [tapIdx, setTapIdx] = useState(null);
+  const [leaving, setLeaving] = useState(false); // вкладка, нажатая только что: меню отвечает сразу, экран догружается следом
   const [history, setHistory] = useState([]);
   const [recorder, setRecorder] = useState(null);
   const [startPick, setStartPick] = useState(false); // «+» внизу — то же окно, что «Начать своё»
@@ -61,13 +63,23 @@ export default function App() {
     const h = new URLSearchParams(location.search).get('u');
     if (h) api.searchProfiles(h).then((ps) => { const p = ps.find((x) => x.handle === h); if (p) go({ name: 'profile', id: p.id }); });
   }, [me?.id]);
+  // заранее подгружаем вкладки, чтобы переход был сразу с содержимым
+  useEffect(() => { if (me?.id) { const t = setTimeout(() => prefetchTabs(me.id), 600); return () => clearTimeout(t); } return undefined; }, [me?.id]);
 
   const flash = useCallback((m) => { setToast(m); setTimeout(() => setToast(''), 2600); }, []);
   const go = (s) => { setHistory((h) => [...h, screen]); setScreen(s); };
   const back = () => { setHistory((h) => { const prev = h[h.length - 1] || { name: 'home' }; setScreen(prev); return h.slice(0, -1); }); };
+  // переход между вкладками — «затухание»: старый экран гаснет, новый проявляется (см. .is-leaving и screen-in в styles.css)
+  const leaveTimer = useRef(0);
   const tab = (name) => {
-    setTapIdx({ home: 0, search: 1, activity: 3, profile: 4 }[name]);
-    startTransition(() => { setHistory([]); setScreen(name === 'profile' ? { name, id: me.id } : { name }); });
+    const idx = { home: 0, search: 1, activity: 3, profile: 4 }[name];
+    setTapIdx(idx);
+    const go = () => { setLeaving(false); startTransition(() => { setHistory([]); setScreen(name === 'profile' ? { name, id: me.id } : { name }); }); };
+    clearTimeout(leaveTimer.current);
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (idx === screenIdx || still) { go(); return; }
+    setLeaving(true);
+    leaveTimer.current = setTimeout(go, 120);
   };
 
   const toggleFollow = async (id, on) => {
@@ -107,7 +119,7 @@ export default function App() {
       {recorder ? (
         <Recorder {...recorder} onDone={onRecorded} onClose={() => setRecorder(null)} />
       ) : (
-        <div className="screen has-nav">
+        <div className={'screen has-nav' + (leaving ? ' is-leaving' : '')}>
           {screen.name === 'home' && (
             <header className="top">
               <div style={{ width: 68 }}>{DEMO && <span className="demo-badge">демо</span>}</div>

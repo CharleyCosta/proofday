@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { api } from '../lib/api.js';
+import { cached, remember } from '../lib/cache.js';
 import { dayKey, isStale, plural } from '../lib/time.js';
 import { Avatar, IBack, GlassLoader } from './Icons.jsx';
 import Post from './Post.jsx';
@@ -123,9 +124,12 @@ function LivePill({ title }) {
 
 export default function Profile({ userId, me, isFollowing, onToggleFollow, onBack, onFinish, onOpenProfile, onStart, onProfileSaved, onSignOut, reloadKey }) {
   const isMe = userId === me.id;
-  const [profile, setProfile] = useState(isMe ? me : null);
-  const [tasks, setTasks] = useState(null);
-  const [counts, setCounts] = useState({ followers: 0, following: 0 });
+  const [profile, setProfile] = useState(isMe ? me : cached('profile:' + userId) || null);
+  const [tasks, setTasks] = useState(() => cached('tasks:' + userId) || null);
+  const [counts, setCounts] = useState(() => cached('counts:' + userId) || { followers: 0, following: 0 });
+  useEffect(() => { if (tasks) remember('tasks:' + userId, tasks); }, [tasks]);
+  useEffect(() => { remember('counts:' + userId, counts); }, [counts]);
+  useEffect(() => { if (profile && !isMe) remember('profile:' + userId, profile); }, [profile]);
   const [tab, setTab] = useState('all');
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ name: me.name, bio: me.bio });

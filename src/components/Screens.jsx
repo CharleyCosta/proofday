@@ -2,6 +2,7 @@ import { randomNick } from '../lib/nick.js';
 import { PASSWORD_MIN, PASSWORD_RULES, passwordOk } from '../lib/password.js';
 import { useEffect, useState } from 'react';
 import { api, DEMO } from '../lib/api.js';
+import { cached, remember } from '../lib/cache.js';
 import { ago } from '../lib/time.js';
 import { Avatar, IEye, IEyeOff, GlassLoader } from './Icons.jsx';
 import LogoMark from './LogoMark.jsx';
@@ -9,9 +10,10 @@ import { CHANGELOG, newsUnread, markNewsRead, markHeartSeen, heartSeenAt, fmtDay
 
 export function Search({ me, followingIds, onToggleFollow, onOpenProfile }) {
   const [q, setQ] = useState('');
-  const [people, setPeople] = useState(null);
+  const [people, setPeople] = useState(() => cached('search:')?.filter((p) => p.id !== me.id) || null);
   useEffect(() => {
-    const t = setTimeout(() => api.searchProfiles(q.trim()).then((ps) => setPeople(ps.filter((p) => p.id !== me.id))).catch(() => setPeople([])), 250);
+    const qq = q.trim();
+    const t = setTimeout(() => api.searchProfiles(qq).then((ps) => { if (!qq) remember('search:', ps); setPeople(ps.filter((p) => p.id !== me.id)); }).catch(() => setPeople([])), qq ? 250 : 0);
     return () => clearTimeout(t);
   }, [q, me.id]);
   return (
@@ -64,11 +66,11 @@ function NewsSheet({ onClose }) {
 }
 
 export function Activity({ onOpenProfile, onSeen }) {
-  const [items, setItems] = useState(null);
+  const [items, setItems] = useState(() => cached('activity') || null);
   const [seen] = useState(heartSeenAt);           // что было прочитано ДО этого захода — для точек
   const [unreadNews, setUnreadNews] = useState(newsUnread);
   const [openNews, setOpenNews] = useState(false);
-  useEffect(() => { api.activity().then(setItems).catch(() => setItems([])); markHeartSeen(); onSeen?.(); }, []);
+  useEffect(() => { api.activity().then((a) => setItems(remember('activity', a))).catch(() => setItems((x) => x || [])); markHeartSeen(); onSeen?.(); }, []);
   const news = CHANGELOG[0];
   const open = () => { setOpenNews(true); markNewsRead(); setUnreadNews(false); };
   return (

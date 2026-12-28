@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
+import { cached, remember } from '../lib/cache.js';
 import { isStale, plural } from '../lib/time.js';
 import { tempoAdvice, fitTag, WEIGHTS } from '../lib/tempo.js';
 import { TempoFace, IClose, GlassLoader } from './Icons.jsx';
@@ -198,8 +199,10 @@ function Pulse({ pulse }) {
 
 export default function Home({ me, followingIds, paused, reloadKey, onStart, onFinish, onPick, onOpenProfile, onChanged }) {
   const [tab, setTab] = useState('foryou');
-  const [tasks, setTasks] = useState(null);
-  const [pulse, setPulse] = useState(null);
+  const [tasks, setTasks] = useState(() => cached('feed:foryou') || null);
+  const [pulse, setPulse] = useState(() => cached('pulse') || null);
+  useEffect(() => { if (tasks) remember('feed:' + tab, tasks); }, [tasks]);
+  useEffect(() => { if (pulse) remember('pulse', pulse); }, [pulse]);
   const [error, setError] = useState('');
   const [nowAsk, setNowAsk] = useState(false);
   const [nudgeTick, setNudgeTick] = useState(0);
