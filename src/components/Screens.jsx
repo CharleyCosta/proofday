@@ -106,6 +106,7 @@ export function Auth() {
   const [showPass, setShowPass] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const [sentTo, setSentTo] = useState(''); // ждём, пока подтвердят почту
 
   const submit = async (e) => {
     e.preventDefault();
@@ -115,13 +116,13 @@ export function Auth() {
     try {
       if (mode === 'signup') {
         const r = await api.signUp(email.trim(), password);
-        if (r.needsConfirm) setMsg('Мы отправили письмо со ссылкой. Подтверди почту и войди.');
+        if (r.needsConfirm) { setSentTo(email.trim()); setMode('signin'); setPassword(''); }
       } else {
         await api.signIn(email.trim(), password);
       }
     } catch (err) {
       const m = err.message || '';
-      setMsg(m.includes('Invalid login') ? 'Неверная почта или пароль.' : m.includes('already registered') ? 'Такая почта уже зарегистрирована — войди.' : m.includes('Password should') ? 'Пароль не подходит под правила — попробуй сложнее.' : 'Ошибка: ' + m);
+      setMsg(m.includes('Email not confirmed') ? 'Почта ещё не подтверждена — проверь письмо и перейди по ссылке.' : m.includes('rate limit') || m.includes('not authorized') ? 'Сейчас не получается отправить письмо. Попробуй позже.' : m.includes('Invalid login') ? 'Неверная почта или пароль.' : m.includes('already registered') ? 'Такая почта уже зарегистрирована — войди.' : m.includes('Password should') ? 'Пароль не подходит под правила — попробуй сложнее.' : 'Ошибка: ' + m);
     }
     setBusy(false);
   };
@@ -133,6 +134,12 @@ export function Auth() {
         <div className="logo big">Proof<span>Day</span></div>
         <div className="muted center">Пока ты настраиваешься — кто-то уже делает.<br />Покажи, что делаешь ты.</div>
         {DEMO && <div className="note-card small">Демо-режим: база ещё не подключена, всё хранится только в этом браузере. Введи любую почту и пароль.</div>}
+        {sentTo && (
+          <div className="mail-card" role="status">
+            <div className="mail-title">Проверь почту</div>
+            <div>Мы отправили письмо на <b>{sentTo}</b>. Перейди по ссылке в нём и войди.</div>
+          </div>
+        )}
         <label className="label" htmlFor="au-email">Почта</label>
         <input id="au-email" className="input" type="email" required autoComplete="email" placeholder="you@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} />
         <label className="label" htmlFor="au-pass">Пароль</label>
@@ -148,7 +155,7 @@ export function Auth() {
         )}
         <button className="btn btn-accent big full" disabled={busy}>{mode === 'signup' ? 'Создать аккаунт' : 'Войти'}</button>
         {msg && <div className="error">{msg}</div>}
-        <button type="button" className="link-btn" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setMsg(''); }}>
+        <button type="button" className="link-btn" onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setMsg(''); setSentTo(''); }}>
           {mode === 'signup' ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Создать'}
         </button>
       </form>

@@ -117,6 +117,26 @@ drop trigger if exists guard_task_insert on public.tasks;
 create trigger guard_task_insert before insert on public.tasks
   for each row execute function public.guard_task_insert();
 
+-- Файлы задачи: только из своей папки и только реально загруженные.
+create or replace function public.guard_task_paths() returns trigger language plpgsql set search_path = '' as $body$
+begin
+  if new.start_video_path is not null and (tg_op = 'INSERT' or new.start_video_path is distinct from old.start_video_path) then
+    if split_part(new.start_video_path, '/', 1) <> new.user_id::text or not exists (select 1 from storage.objects o where o.bucket_id = 'videos' and o.name = new.start_video_path) then
+      raise exception 'Файл старта не найден в твоей папке';
+    end if;
+  end if;
+  if new.proof_video_path is not null and (tg_op = 'INSERT' or new.proof_video_path is distinct from old.proof_video_path or (new.done_at is not null and old.done_at is null)) then
+    if split_part(new.proof_video_path, '/', 1) <> new.user_id::text or not exists (select 1 from storage.objects o where o.bucket_id = 'videos' and o.name = new.proof_video_path) then
+      raise exception 'Файл пруфа не найден в твоей папке';
+    end if;
+  end if;
+  return new;
+end $body$;
+drop trigger if exists zz_guard_task_paths on public.tasks;
+-- zz_: срабатывает после остальных триггеров и видит итоговые значения
+create trigger zz_guard_task_paths before insert or update on public.tasks
+  for each row execute function public.guard_task_paths();
+
 -- ───────────── Правила доступа (RLS) ─────────────
 
 alter table public.profiles enable row level security;

@@ -31,7 +31,7 @@ function supabaseApi() {
     async session() { return (await sb.auth.getSession()).data.session?.user || null; },
     onAuth(cb) { const { data } = sb.auth.onAuthStateChange((_e, s) => cb(s?.user || null)); return () => data.subscription.unsubscribe(); },
     async signUp(email, password) {
-      const { data, error } = await sb.auth.signUp({ email, password });
+      const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } });
       if (error) throw new Error(error.message);
       return { needsConfirm: !data.session };
     },

@@ -649,3 +649,7 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .pass-rules li > span:first-child { width: 12px; text-align: center; }
 .pass-rules li.ok { color: var(--text); background: var(--glass); border-color: color-mix(in srgb, var(--text) 35%, transparent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* «Проверь почту» после регистрации */
+.mail-card { padding: 16px 18px; border-radius: 22px; border: 1px solid var(--border2); background: var(--glass); font-size: 14px; line-height: 1.5; color: var(--muted); text-align: center; overflow-wrap: anywhere; }
+.mail-card b { color: var(--text); font-weight: 500; }
+.mail-title { color: var(--text); font-size: 17px; font-weight: 500; margin-bottom: 4px; }
