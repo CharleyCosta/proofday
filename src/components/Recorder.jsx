@@ -3,6 +3,7 @@ import { api } from '../lib/api.js';
 import { openCamera, pickFormat, record, snapshot, startCompositor, applyZoom, applyExposure, focusAt, fromGallery, MIN_SEC, MAX_SEC } from '../lib/camera.js';
 import { IClose, IFlip, ISun, ICheck, IGallery } from './Icons.jsx';
 import { ProofSheet, DoneAnim } from './ProofSheet.jsx';
+import PublishOrb from './PublishOrb.jsx';
 import { isPhoto } from '../lib/camera.js';
 
 // mode: 'start' — новая задача; 'proof' — пруф для задачи task.
@@ -130,18 +131,27 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
   const retake = () => { setClip(null); setClipUrl(''); setPhase('idle'); setSec(0); };
 
   const shootAfter = () => { setError(''); setCamError(''); retake(); };
+  const [publishing, setPublishing] = useState(''); // '' | 'load' | 'fly'
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
   const submit = async () => {
     setPhase('saving'); setError('');
+    const started = Date.now();
+    if (!proof) setPublishing('load');
     try {
       const video = { blob: clip.blob, type: clip.type, ext: clip.ext, gallery: clip.gallery };
       const saved = proof
         ? await api.completeTask(task.id, { video, sec: clip.sec, feel, feel_note: feelNote.trim() || null })
         : await api.createTask({ title: title.trim() || 'Задача без названия', weight, visibility, video, sec: clip.sec, inspiredBy: preset?.inspiredBy });
-      if (!proof) return onDone(saved);
+      if (!proof) {
+        await pause(Math.max(0, 1800 - (Date.now() - started))); // даже при быстром интернете анимацию видно
+        setPublishing('fly'); await pause(450);
+        return onDone(saved);
+      }
       const rect = (r) => r.current.getBoundingClientRect();
       setAnim({ saved, from: [rect(beforeRef), rect(afterRef)] });
       setPhase('done');
     } catch (e) {
+      setPublishing('');
       setError('Не получилось сохранить: ' + e.message + '. Попробуй ещё раз.');
       setPhase(proof ? 'sheet' : 'review');
     }
@@ -167,6 +177,7 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
 
   return (
     <div className="screen">
+      {publishing && <PublishOrb done={publishing === 'fly'} />}
       {!full && (
       <div className="rec-head">
         <button className="icon-btn" onClick={onClose} aria-label="Закрыть"><IClose size={18} /></button>
