@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { useEffect, useMemo, useState, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react';
 import { api } from '../lib/api.js';
 import { cached, remember } from '../lib/cache.js';
 import { dayKey, isStale, plural } from '../lib/time.js';
@@ -103,20 +103,33 @@ function Ticker({ text }) {
 
 // Плашка «в процессе»: на паузе тает, а всё ниже поднимается с лёгкой пружинкой (как линза в меню)
 function LivePill({ title }) {
+  // Плашка «в процессе»: прячется и появляется одинаково — место под ней плавно сжимается/раскрывается с пружинкой.
   const [shown, setShown] = useState(title || null);
-  const [leave, setLeave] = useState(false);
+  const [phase, setPhase] = useState(null); // 'enter' | 'leave' | null
   const box = useRef(null);
   useEffect(() => {
-    if (title) { setShown(title); setLeave(false); return undefined; }
+    if (title) {
+      if (!shown) setPhase('enter'); else setPhase(null);
+      setShown(title);
+      return undefined;
+    }
     if (!shown) return undefined;
     if (box.current) box.current.style.setProperty('--h', box.current.offsetHeight + 'px');
-    setLeave(true);
-    const t = setTimeout(() => { setShown(null); setLeave(false); }, 650);
+    setPhase('leave');
+    const t = setTimeout(() => { setShown(null); setPhase(null); }, 650);
     return () => clearTimeout(t);
   }, [title]);
+  useLayoutEffect(() => {
+    if (phase !== 'enter' || !box.current) return undefined;
+    box.current.style.setProperty('--h', box.current.offsetHeight + 'px');
+    void box.current.offsetHeight;
+    let r2;
+    const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setPhase(null)); });
+    return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
+  }, [phase]);
   if (!shown) return null;
   return (
-    <div ref={box} className={'live-wrap' + (leave ? ' leave' : '')}>
+    <div ref={box} className={'live-wrap' + (phase ? ' ' + phase : '')}>
       <div className="pill live-pill mt10"><span className="dot" /><Ticker text={shown} /></div>
     </div>
   );

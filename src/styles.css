@@ -746,9 +746,11 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 
 /* пауза: плашка «в процессе» тает, лента поднимается с пружинкой */
 .live-wrap { transition: margin-bottom .6s cubic-bezier(.34,1.45,.55,1); animation: live-in .3s ease both; }
-.live-wrap .live-pill { transform-origin: left center; transition: opacity .2s ease, transform .2s ease; }
-.live-wrap.leave { margin-bottom: calc(-1 * var(--h, 40px)); animation: none; }
-.live-wrap.leave .live-pill { opacity: 0; transform: scale(.92); }
+.live-wrap .live-pill { transform-origin: left center; transition: opacity .3s ease .12s, transform .5s cubic-bezier(.34,1.45,.55,1) .08s; }
+.live-wrap.leave, .live-wrap.enter { margin-bottom: calc(-1 * var(--h, 40px)); animation: none; }
+.live-wrap.leave .live-pill, .live-wrap.enter .live-pill { opacity: 0; transform: scale(.92); }
+.live-wrap.leave .live-pill { transition: opacity .2s ease, transform .2s ease; }
+.live-wrap.enter, .live-wrap.enter .live-pill { transition: none; }
 @keyframes live-in { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .glass-loader, .gl-sheen, .has-nav > .scroll, .has-nav > .top, .has-nav > .tabs, .has-nav.slide-in > *, .tab-ghost, .live-wrap { animation: none; } .live-wrap, .live-wrap .live-pill { transition: none; } }
 /* «Сейчас в деле» — компактнее (~на 40% ниже) */
