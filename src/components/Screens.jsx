@@ -212,9 +212,7 @@ export function Onboarding({ onSaved, onSignOut }) {
         </div>
         <div className="nick-note">Ты пока аноним. Имя не нужно.</div>
         <button type="button" className="btn btn-accent full ob-start" onClick={startAnon} disabled={busy}>{busy ? 'Сохраняю…' : 'Начать'}</button>
-        <button type="button" className="ob-card" onClick={() => { setCustom(true); setMsg(''); }} disabled={busy}>
-          <b>Заполнить свой профиль</b><span>Свой ник, имя и пара слов о себе.</span>
-        </button>
+        <button type="button" className="btn full ob-second" onClick={() => { setCustom(true); setMsg(''); }} disabled={busy}>Заполнить свой профиль</button>
         {msg && <div className="error">{msg}</div>}
         <button type="button" className="link-btn" onClick={onSignOut}>Выйти</button>
       </div>

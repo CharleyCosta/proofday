@@ -658,7 +658,5 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .nick-value { flex: 1; min-width: 0; text-align: center; font-size: 22px; font-weight: 500; overflow-wrap: anywhere; }
 .nick-box .pass-eye { position: static; transform: none; flex-shrink: 0; }
 .nick-note { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 18px; }
-.ob-anon .ob-start { height: 48px; border-radius: 22px; font-size: 15px; }
-.ob-card { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: 11px 18px; border-radius: 22px; border: 1px solid var(--border2); background: transparent; color: var(--text); cursor: pointer; font-family: inherit; }
-.ob-card b { font-size: 14px; font-weight: 500; }
-.ob-card span { font-size: 12px; color: var(--muted); }
+.ob-anon .ob-start, .ob-anon .ob-second { height: 48px; border-radius: 999px; font-size: 15px; }
+.ob-anon .ob-second { background: transparent; color: var(--text); border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); }
