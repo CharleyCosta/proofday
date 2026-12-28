@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { startTransition, useCallback, useEffect, useRef, useState } from 'react';
 import { api, DEMO } from './lib/api.js';
 import { THEMES, applyTheme } from './themes.js';
 import { IHome, ISearch, IPlus, IHeart, IUser, ISun, IMoon } from './components/Icons.jsx';
@@ -17,6 +17,7 @@ export default function App() {
   const [user, setUser] = useState(undefined);
   const [me, setMe] = useState(undefined);
   const [screen, setScreen] = useState({ name: 'home' });
+  const [tapIdx, setTapIdx] = useState(null); // вкладка, нажатая только что: меню отвечает сразу, экран догружается следом
   const [history, setHistory] = useState([]);
   const [recorder, setRecorder] = useState(null);
   const [startPick, setStartPick] = useState(false); // «+» внизу — то же окно, что «Начать своё»
@@ -64,7 +65,10 @@ export default function App() {
   const flash = useCallback((m) => { setToast(m); setTimeout(() => setToast(''), 2600); }, []);
   const go = (s) => { setHistory((h) => [...h, screen]); setScreen(s); };
   const back = () => { setHistory((h) => { const prev = h[h.length - 1] || { name: 'home' }; setScreen(prev); return h.slice(0, -1); }); };
-  const tab = (name) => { setHistory([]); setScreen(name === 'profile' ? { name, id: me.id } : { name }); };
+  const tab = (name) => {
+    setTapIdx({ home: 0, search: 1, activity: 3, profile: 4 }[name]);
+    startTransition(() => { setHistory([]); setScreen(name === 'profile' ? { name, id: me.id } : { name }); });
+  };
 
   const toggleFollow = async (id, on) => {
     setFollowingIds((ids) => on ? [...ids, id] : ids.filter((x) => x !== id));
@@ -72,7 +76,9 @@ export default function App() {
   };
 
   // нижнее меню: стеклянная линза под активной вкладкой (n растёт при каждом переходе — перезапускает «пружинку»)
-  const navIdx = screen.name === 'home' ? 0 : screen.name === 'search' ? 1 : screen.name === 'activity' ? 3 : screen.name === 'profile' && screen.id === me?.id ? 4 : -1;
+  const screenIdx = screen.name === 'home' ? 0 : screen.name === 'search' ? 1 : screen.name === 'activity' ? 3 : screen.name === 'profile' && screen.id === me?.id ? 4 : -1;
+  useEffect(() => { setTapIdx(null); }, [screen]);
+  const navIdx = tapIdx ?? screenIdx;
   const lensRef = useRef({ idx: navIdx < 0 ? 0 : navIdx, n: 0 });
   if (navIdx >= 0 && lensRef.current.idx !== navIdx) lensRef.current = { idx: navIdx, n: lensRef.current.n + 1 };
   const lens = lensRef.current;
@@ -125,12 +131,12 @@ export default function App() {
           )}
           <nav className="nav">
             <div className="nav-bar">
-              <span className={'nav-lens' + (lens.n ? (lens.n % 2 ? ' sq-a' : ' sq-b') : '') + (navIdx < 0 ? ' off' : '')} style={{ '--i': lens.idx }} aria-hidden="true" />
-              <button className={screen.name === 'home' ? 'on' : ''} onClick={() => tab('home')} aria-label="Главная"><IHome size={26} /></button>
-              <button className={screen.name === 'search' ? 'on' : ''} onClick={() => tab('search')} aria-label="Поиск"><ISearch size={26} /></button>
+              <span className="nav-lens-track" style={{ '--i': lens.idx }} aria-hidden="true"><span className={'nav-lens' + (lens.n ? (lens.n % 2 ? ' sq-a' : ' sq-b') : '') + (navIdx < 0 ? ' off' : '')} /></span>
+              <button className={navIdx === 0 ? 'on' : ''} onClick={() => tab('home')} aria-label="Главная"><IHome size={26} /></button>
+              <button className={navIdx === 1 ? 'on' : ''} onClick={() => tab('search')} aria-label="Поиск"><ISearch size={26} /></button>
               <button className="nav-plus" onClick={() => setStartPick(true)} aria-label="Начать задачу"><IPlus size={22} /></button>
-              <button className={screen.name === 'activity' ? 'on' : ''} onClick={() => tab('activity')} aria-label={heartCount ? `Активность, новое: ${heartCount}` : 'Активность'}><span className="nav-ic"><IHeart size={26} />{heartCount > 0 && <span className="nav-badge">{heartCount > 99 ? '99+' : heartCount}</span>}</span></button>
-              <button className={screen.name === 'profile' && screen.id === me.id ? 'on' : ''} onClick={() => tab('profile')} aria-label="Профиль"><IUser size={26} /></button>
+              <button className={navIdx === 3 ? 'on' : ''} onClick={() => tab('activity')} aria-label={heartCount ? `Активность, новое: ${heartCount}` : 'Активность'}><span className="nav-ic"><IHeart size={26} />{heartCount > 0 && <span className="nav-badge">{heartCount > 99 ? '99+' : heartCount}</span>}</span></button>
+              <button className={navIdx === 4 ? 'on' : ''} onClick={() => tab('profile')} aria-label="Профиль"><IUser size={26} /></button>
             </div>
           </nav>
         </div>

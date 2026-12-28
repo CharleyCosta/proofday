@@ -70,10 +70,12 @@ button:disabled { cursor: default; opacity: 0.6; }
 .nav .nav-plus { width: 52px; height: 44px; margin: 0 auto; border-radius: 14px; background: var(--accent); color: var(--onAccent); transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
 .nav .nav-plus:active { transform: scale(.88); transition-duration: .08s; }
 /* линза: перетекает к вкладке и пружинит */
-.nav-lens { position: absolute; top: 6px; height: 50px; width: 62px; border-radius: 25px; left: calc(var(--i) * 20% + 10% - 31px);
+/* дорожка ездит только через transform — это делает видеочип, без перерисовки стекла и ленты */
+.nav-lens-track { position: absolute; top: 6px; left: 0; width: 20%; height: 50px; pointer-events: none; transform: translate3d(calc(var(--i) * 100%), 0, 0); transition: transform .55s cubic-bezier(.34,1.4,.55,1); will-change: transform; }
+.nav-lens { position: absolute; top: 0; left: 50%; margin-left: -31px; height: 50px; width: 62px; border-radius: 25px; will-change: transform;
   background: linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.05)); border: 1px solid rgba(255,255,255,0.18);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), inset 0 -6px 14px rgba(255,255,255,0.05), 0 6px 16px rgba(0,0,0,0.35);
-  transition: left .55s cubic-bezier(.34,1.4,.55,1), opacity .25s ease; }
+  transition: opacity .25s ease; }
 .nav-lens.off { opacity: 0; }
 .nav-lens.sq-a { animation: lens-sq-a .55s ease-out; }
 .nav-lens.sq-b { animation: lens-sq-b .55s ease-out; }
@@ -82,7 +84,7 @@ button:disabled { cursor: default; opacity: 0.6; }
 [data-theme="light"] .nav-bar { background: rgba(255,255,255,0.5); border-color: rgba(255,255,255,0.75); box-shadow: inset 0 1px 0 #fff, 0 12px 32px rgba(22,23,26,0.14); }
 [data-theme="light"] .nav-lens { background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.6)); border-color: rgba(0,0,0,0.06); box-shadow: inset 0 1px 0 #fff, 0 6px 16px rgba(22,23,26,0.12); }
 [data-theme="light"] .nav button.on > svg, [data-theme="light"] .nav button.on .nav-ic { filter: none; }
-@media (prefers-reduced-motion: reduce) { .nav-lens, .nav button > svg, .nav .nav-ic, .nav .nav-plus { transition: none; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .nav-lens-track, .nav-lens, .nav button > svg, .nav .nav-ic, .nav .nav-plus { transition: none; animation: none !important; } }
 
 /* карточки */
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; }
