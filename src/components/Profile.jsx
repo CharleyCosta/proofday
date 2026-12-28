@@ -148,11 +148,11 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
 
   const post = (t) => <Post key={t.id} task={t} me={me.id} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={(x) => onStart({ inspiredBy: x.user_id })} onFinish={onFinish} onPause={isMe ? pause : null} onDelete={isMe ? remove : null} />;
 
-  if (!profile) return <div className="scroll"><div className="muted pad center">Загружаю профиль…</div></div>;
+  if (!profile) return <div className="scroll"><div className="muted pad safe-top center">Загружаю профиль…</div></div>;
 
   return (
     <div className="scroll">
-      <div className="pad">
+      <div className="pad safe-top">
         {!isMe && <button className="icon-btn plain-bg" onClick={onBack} aria-label="Назад"><IBack size={20} /></button>}
         <div className="row between" style={{ alignItems: 'flex-start' }}>
           <div className="grow">

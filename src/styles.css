@@ -684,3 +684,6 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 @keyframes orb-fly { to { transform: translate(120%, -120%) scale(.8); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .publish-orb.done svg { animation: none; } }
 .publish-orb canvas.plain { box-sizing: border-box; width: 50%; height: 50%; margin: 25%; border: 1.5px solid rgba(255,255,255,.6); border-radius: 31%; }
+
+/* экраны без шапки: отступ под статус-бар iPhone */
+.safe-top { padding-top: max(16px, env(safe-area-inset-top)); }

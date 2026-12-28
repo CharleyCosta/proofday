@@ -15,7 +15,7 @@ export function Search({ me, followingIds, onToggleFollow, onOpenProfile }) {
     return () => clearTimeout(t);
   }, [q, me.id]);
   return (
-    <div className="scroll pad">
+    <div className="scroll pad safe-top">
       <div className="h1">Поиск</div>
       <input className="input mt14" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Найти людей" aria-label="Найти людей" />
       {!people && <div className="muted pad center">Ищу…</div>}
@@ -72,7 +72,7 @@ export function Activity({ onOpenProfile, onSeen }) {
   const news = CHANGELOG[0];
   const open = () => { setOpenNews(true); markNewsRead(); setUnreadNews(false); };
   return (
-    <div className="scroll pad">
+    <div className="scroll pad safe-top">
       <div className="h1">Активность</div>
       {news && (
         <button className="news-pin" onClick={open}>
