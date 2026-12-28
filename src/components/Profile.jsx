@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { api } from '../lib/api.js';
 import { dayKey, isStale, plural } from '../lib/time.js';
 import { Avatar, IBack } from './Icons.jsx';
@@ -77,6 +78,28 @@ function PastDays({ days, post }) {
 
 const HEAT = ['var(--divider)', 'color-mix(in srgb, var(--accent) 35%, var(--surface))', 'color-mix(in srgb, var(--accent) 65%, var(--surface))', 'var(--accent)'];
 
+// Длинное название не растягивает плашку, а едет справа налево, как бегущая строка.
+function Ticker({ text }) {
+  const box = useRef(null);
+  const word = useRef(null);
+  const [run, setRun] = useState(0); // секунд на круг, 0 — помещается целиком
+  useEffect(() => {
+    const measure = () => { const w = word.current?.offsetWidth || 0; setRun(w > (box.current?.clientWidth || 0) + 1 ? (w + 40) / 35 : 0); };
+    measure();
+    document.fonts?.ready.then(measure);
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [text]);
+  return (
+    <span ref={box} className={'marquee' + (run ? ' run' : '')}>
+      <span className="marquee-track" style={run ? { animationDuration: run + 's' } : undefined}>
+        <span ref={word}>{text}</span>
+        {!!run && <span aria-hidden="true">{text}</span>}
+      </span>
+    </span>
+  );
+}
+
 export default function Profile({ userId, me, isFollowing, onToggleFollow, onBack, onFinish, onOpenProfile, onStart, onProfileSaved, onSignOut, reloadKey }) {
   const isMe = userId === me.id;
   const [profile, setProfile] = useState(isMe ? me : null);
@@ -86,6 +109,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ name: me.name, bio: me.bio });
   const [copied, setCopied] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
 
   useEffect(() => {
     if (!isMe) api.profile(userId).then(setProfile);
@@ -146,24 +170,37 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
         <div className="row between gap12" style={{ alignItems: 'flex-end' }}>
           <div className="grow">
           <div className="muted small mt8"><b className="text">{counts.followers}</b> {plural(counts.followers, ['подписчик', 'подписчика', 'подписчиков'])} · <b className="text">{counts.following}</b> {plural(counts.following, ['подписка', 'подписки', 'подписок'])}</div>
-          {live && <div className="pill live-pill mt10"><span className="dot" />Сейчас делает: {live.title}</div>}
+          {live && <div className="pill live-pill mt10"><span className="dot" />Сейчас делает:<Ticker text={live.title} /></div>}
           </div>
         </div>
 
-        <div className="grid3 gap8 mt14">
-          <div className="stat"><div className="stat-num accent">{st.streak}</div><div className="stat-label">{plural(st.streak, ['день', 'дня', 'дней'])} подряд с галочкой</div></div>
-          <div className="stat"><div className="stat-num">{st.total}</div><div className="stat-label">{plural(st.total, ['задача', 'задачи', 'задач'])} с пруфом</div></div>
-          <div className="stat"><div className="stat-num">{st.rate === null ? '—' : st.rate + '%'}</div><div className="stat-label">доводит до конца</div></div>
-        </div>
+        <button type="button" className="stat-row" onClick={() => setStatsOpen(true)} aria-label="Статистика">
+          <span><b>{st.streak}</b>{plural(st.streak, ['день', 'дня', 'дней'])} подряд</span>
+          <span><b>{st.total}</b>с пруфом</span>
+          <span><b>{st.rate === null ? '—' : st.rate + '%'}</b>до конца</span>
+          <i aria-hidden="true">›</i>
+        </button>
+        {statsOpen && createPortal(
+          <div className="sheet-back" onClick={() => setStatsOpen(false)}>
+            <div className="sheet sheet-scroll" role="dialog" aria-modal="true" aria-label="Статистика" onClick={(e) => e.stopPropagation()}>
+              <div className="h3">Статистика</div>
+              <div className="grid3 gap8 mt14">
+                <div className="stat"><div className="stat-num accent">{st.streak}</div><div className="stat-label">{plural(st.streak, ['день', 'дня', 'дней'])} подряд с галочкой</div></div>
+                <div className="stat"><div className="stat-num">{st.total}</div><div className="stat-label">{plural(st.total, ['задача', 'задачи', 'задач'])} с пруфом</div></div>
+                <div className="stat"><div className="stat-num">{st.rate === null ? '—' : st.rate + '%'}</div><div className="stat-label">доводит до конца</div></div>
+              </div>
 
-        <div className="card-flat mt10">
-          <div className="row between tiny strong muted"><span>Галочки за 12 недель</span><span>сегодня →</span></div>
-          <div className="small soft mt6">Этот месяц: <b className="accent">{st.m1}</b> · прошлый: {st.m0} — {st.m1 >= st.m0 ? 'ты растёшь в своём темпе' : 'спад бывает, это нормально'}</div>
-          <div className="heat">
-            {st.heat.map((h) => <div key={h.key} title={h.key + ': ' + h.n} style={{ background: HEAT[h.lvl] }} />)}
-          </div>
-          <div className="tiny muted2 mt6">Пустая клетка — не провал. Пропуски — тоже часть пути.</div>
-        </div>
+              <div className="card-flat mt10">
+                <div className="row between tiny strong muted"><span>Галочки за 12 недель</span><span>сегодня →</span></div>
+                <div className="small soft mt6">Этот месяц: <b className="accent">{st.m1}</b> · прошлый: {st.m0} — {st.m1 >= st.m0 ? 'ты растёшь в своём темпе' : 'спад бывает, это нормально'}</div>
+                <div className="heat">
+                  {st.heat.map((h) => <div key={h.key} title={h.key + ': ' + h.n} style={{ background: HEAT[h.lvl] }} />)}
+                </div>
+                <div className="tiny muted2 mt6">Пустая клетка — не провал. Пропуски — тоже часть пути.</div>
+              </div>
+              <button type="button" className="btn btn-ghost full mt14" onClick={() => setStatsOpen(false)}>Закрыть</button>
+            </div>
+          </div>, document.body)}
 
         {!isMe && <div className="grid2 gap8 mt12">
           <button className={'btn ' + (isFollowing ? 'btn-ghost' : 'btn-accent')} onClick={() => onToggleFollow(userId, !isFollowing)}>{isFollowing ? 'Вы подписаны' : 'Подписаться'}</button>

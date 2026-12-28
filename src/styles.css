@@ -661,3 +661,17 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .ob-anon .ob-start, .ob-anon .ob-second { height: 48px; border-radius: 999px; font-size: 15px; }
 .ob-anon .ob-second { background: transparent; color: var(--text); border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); }
 .btn-exit { display: flex; align-items: center; justify-content: center; gap: 8px; }
+/* Статистика одной строкой, подробности по нажатию */
+.stat-row { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 14px; padding: 11px 16px; border-radius: 16px; border: 1px solid var(--border2); background: var(--glass); color: var(--muted); font: inherit; font-size: 11px; cursor: pointer; }
+.stat-row span { flex: 1; min-width: 0; }
+.stat-row b { display: block; font-size: 18px; font-weight: 500; color: var(--text); }
+.stat-row i { font-style: normal; font-size: 18px; }
+/* Бегущая строка в «Сейчас делает»: лампочка и подпись стоят на месте */
+.live-pill { display: inline-flex; align-items: center; max-width: 100%; white-space: nowrap; }
+.live-pill .dot { flex-shrink: 0; }
+.marquee { display: block; min-width: 0; margin-left: -2px; overflow: hidden; }
+.marquee-track { display: inline-flex; gap: 40px; white-space: nowrap; }
+.marquee.run { -webkit-mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 10px), transparent); mask-image: linear-gradient(90deg, transparent, #000 10px, #000 calc(100% - 10px), transparent); }
+.marquee.run .marquee-track { animation: marquee linear infinite; }
+@keyframes marquee { to { transform: translateX(calc(-50% - 20px)); } }
+@media (prefers-reduced-motion: reduce) { .marquee.run .marquee-track { animation: none; } .marquee.run span + span { display: none; } }
