@@ -718,3 +718,6 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
   html, body { overflow: hidden; overscroll-behavior: none; }
   * { overscroll-behavior-y: none; }
 }
+
+/* без зума двойным тапом (у элементов со своим touch-action он остаётся) */
+* { touch-action: manipulation; }
