@@ -143,7 +143,7 @@ export function Auth() {
         </div>
         {mode === 'signup' && (
           <ul id="pass-rules" className="pass-rules" aria-live="polite">
-            {PASSWORD_RULES.map((r) => { const ok = r.ok(password); return <li key={r.id} className={ok ? 'ok' : ''}><span aria-hidden="true">{ok ? '✓' : '○'}</span>{r.label}<span className="sr-only">{ok ? ' — есть' : ' — не хватает'}</span></li>; })}
+            {PASSWORD_RULES.map((r) => { const ok = r.ok(password); return <li key={r.id} className={ok ? 'ok' : ''}><span aria-hidden="true">{ok ? '✓' : '·'}</span>{r.label}<span className="sr-only">{ok ? ' — есть' : ' — не хватает'}</span></li>; })}
           </ul>
         )}
         <button className="btn btn-accent big full" disabled={busy}>{mode === 'signup' ? 'Создать аккаунт' : 'Войти'}</button>

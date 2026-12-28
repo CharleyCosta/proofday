@@ -643,9 +643,9 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .ava-settings { position: relative; flex-shrink: 0; display: flex; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
 .ava-gear { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #1c1d22; border: 2px solid var(--bg); color: #F2F3F5; }
 :root[data-theme="light"] .ava-gear { background: #fff; color: #16171A; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
-/* Подсказки к паролю */
-.pass-rules { list-style: none; margin: -2px 0 0; padding: 0 4px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); text-align: left; }
-.pass-rules li { display: inline-flex; align-items: center; gap: 5px; }
-.pass-rules li.ok { color: #3ddc84; }
-:root[data-theme="light"] .pass-rules li.ok { color: #12804a; }
+/* Подсказки к паролю: стеклянные плашки, выполненное светлеет */
+.pass-rules { list-style: none; margin: 2px 0 4px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 12px; text-align: left; }
+.pass-rules li { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border2); color: var(--muted); white-space: nowrap; transition: color .2s ease, background .2s ease, border-color .2s ease; }
+.pass-rules li > span:first-child { width: 12px; text-align: center; }
+.pass-rules li.ok { color: var(--text); background: var(--glass); border-color: color-mix(in srgb, var(--text) 35%, transparent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
