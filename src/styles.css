@@ -683,6 +683,8 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 /* Поставленные реакции светятся: и текст, и обводка */
 .chip { text-shadow: 0 0 6px color-mix(in srgb, var(--rc, transparent) 40%, transparent); }
 .chips .chip:not(.more) { box-shadow: 0 0 6px color-mix(in srgb, var(--rc) 22%, transparent), inset 0 0 6px color-mix(in srgb, var(--rc) 13%, transparent); }
+.chips .chip { position: relative; height: 24px; padding: 0 10px; font-size: 11px; }
+.chips .chip::after { content: ""; position: absolute; inset: -2px -3px; } /* зона нажатия как раньше */
 :root[data-theme="light"] .chip { text-shadow: none; }
 .news-num { font-weight: 800; }
 /* Настройки профиля: маленькая шестерёнка на аватарке */
