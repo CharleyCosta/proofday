@@ -818,10 +818,10 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .ck-bar { flex: 1; height: 1px; border-radius: 0; background: color-mix(in srgb, var(--text) 14%, transparent); }
 .ck-bar i { display: block; height: 100%; border-radius: 0; background: var(--text); transition: width .5s cubic-bezier(.33,1,.68,1); }
 /* все задачи закрыты: полоска зелёная; если закрыли только что — через паузу «вдыхает» зелёным */
-.ck-bar.full i { background: #c6f24e; box-shadow: 0 0 3px rgba(198,242,78,.25); }
+.ck-bar.full i { background: #c6f24e; }
 :root[data-theme="light"] .ck-bar.full i { background: #6fae0f; box-shadow: none; }
 .ck-bar.lit i { animation: ck-vdoh 1.1s ease-in-out .5s both; }
-@keyframes ck-vdoh { 0% { background: var(--text); box-shadow: none; transform: scaleY(1); } 20% { background: #c6f24e; } 50% { box-shadow: 0 0 14px 2px rgba(198,242,78,.7); transform: scaleY(2); } 100% { background: #c6f24e; box-shadow: 0 0 3px rgba(198,242,78,.25); transform: none; } }
+@keyframes ck-vdoh { 0% { background: var(--text); box-shadow: none; transform: scaleY(1); } 20% { background: #c6f24e; } 50% { box-shadow: 0 0 14px 2px rgba(198,242,78,.7); transform: scaleY(2); } 100% { background: #c6f24e; box-shadow: none; transform: none; } }
 :root[data-theme="light"] .ck-bar.lit i { animation: none; }
 @media (prefers-reduced-motion: reduce) { .ck-bar.lit i { animation: none; } }
 .ck-list { display: flex; flex-direction: column; gap: 12px; }
