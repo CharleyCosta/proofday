@@ -101,12 +101,29 @@ function Ticker({ text }) {
   );
 }
 
-// Плашка «в процессе»: на паузе тает, а всё ниже поднимается с лёгкой пружинкой (как линза в меню)
+// Плашка «в процессе»: на паузе тает, при продолжении проявляется. Контент ниже едет с пружинкой
+// только через transform (FLIP) — без пересчёта раскладки в каждом кадре, поэтому не фризит.
+const SPRING = 'transform .6s cubic-bezier(.34,1.45,.55,1)';
+function followers(el) {
+  const out = [];
+  const stop = el.closest('.scroll') || document.body;
+  for (let n = el; n && n !== stop; n = n.parentElement) {
+    for (let s = n.nextElementSibling; s; s = s.nextElementSibling) out.push(s);
+  }
+  return out;
+}
+function slide(els, dy) {
+  if (!dy || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  els.forEach((e) => { e.style.transition = 'none'; e.style.transform = `translate3d(0, ${dy}px, 0)`; e.style.willChange = 'transform'; });
+  void els[0]?.offsetHeight;
+  requestAnimationFrame(() => els.forEach((e) => { e.style.transition = SPRING; e.style.transform = 'translate3d(0, 0, 0)'; }));
+  setTimeout(() => els.forEach((e) => { e.style.transition = ''; e.style.transform = ''; e.style.willChange = ''; }), 700);
+}
 function LivePill({ title }) {
-  // Плашка «в процессе»: прячется и появляется одинаково — место под ней плавно сжимается/раскрывается с пружинкой.
   const [shown, setShown] = useState(title || null);
   const [phase, setPhase] = useState(null); // 'enter' | 'leave' | null
   const box = useRef(null);
+  const h = useRef(0);
   useEffect(() => {
     if (title) {
       if (!shown) setPhase('enter'); else setPhase(null);
@@ -114,15 +131,21 @@ function LivePill({ title }) {
       return undefined;
     }
     if (!shown) return undefined;
-    if (box.current) box.current.style.setProperty('--h', box.current.offsetHeight + 'px');
+    h.current = box.current ? box.current.offsetHeight : 0;
+    if (box.current) box.current.style.width = box.current.offsetWidth + 'px';
     setPhase('leave');
-    const t = setTimeout(() => { setShown(null); setPhase(null); }, 650);
+    const t = setTimeout(() => { setShown(null); setPhase(null); }, 320);
     return () => clearTimeout(t);
   }, [title]);
   useLayoutEffect(() => {
-    if (phase !== 'enter' || !box.current) return undefined;
-    box.current.style.setProperty('--h', box.current.offsetHeight + 'px');
-    void box.current.offsetHeight;
+    if (!box.current) return undefined;
+    if (phase === 'leave') { // плашка вынута из потока (absolute) — контент ниже стартует со старого места
+      slide(followers(box.current), h.current);
+      return undefined;
+    }
+    if (phase !== 'enter') return undefined;
+    const dh = box.current.offsetHeight;
+    slide(followers(box.current), -dh);
     let r2;
     const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setPhase(null)); });
     return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
