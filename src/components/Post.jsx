@@ -178,7 +178,7 @@ function Checklist({ task, canEdit }) {
       <div className="ck-list">
         {items.map((it, i) => (
           <button type="button" key={i} className={'ck' + (it.done ? ' done' : '')} onClick={() => toggle(i)} disabled={!canEdit} aria-pressed={it.done}>
-            <span className="ck-box">{it.done && <ICheck size={11} sw={3.4} />}</span>
+            <span className="ck-box">{it.done && <svg className="ck-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 13.5l5 5L22 3" /></svg>}</span>
             <span className="ck-tx">{it.t}</span>
           </button>
         ))}
