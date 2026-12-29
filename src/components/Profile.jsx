@@ -244,7 +244,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
         </button>
         {statsOpen && createPortal(
           <div className="sheet-back" onClick={() => setStatsOpen(false)}>
-            <div className="sheet sheet-scroll" role="dialog" aria-modal="true" aria-label="Статистика" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet sheet-scroll stats-sheet" role="dialog" aria-modal="true" aria-label="Статистика" onClick={(e) => e.stopPropagation()}>
               <div className="h3">Статистика</div>
               <div className="grid3 gap8 mt14">
                 <div className="stat"><div className="stat-num accent">{st.streak}</div><div className="stat-label">{plural(st.streak, ['день', 'дня', 'дней'])} подряд с галочкой</div></div>
@@ -260,8 +260,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
                 </div>
                 <div className="tiny muted2 mt6">Пустая клетка — не провал. Пропуски — тоже часть пути.</div>
               </div>
-              <button type="button" className="btn btn-ghost full mt14" onClick={() => setStatsOpen(false)}>Закрыть</button>
-            </div>
+                          </div>
           </div>, document.body)}
 
         {!isMe && <div className="grid2 gap8 mt12">
@@ -277,8 +276,8 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
             <input id="ed-bio" className="input" value={form.bio} maxLength={160} onChange={(e) => setForm({ ...form, bio: e.target.value })} />
             <div className="label">Нумерация списка</div>
             <div className="seg" role="radiogroup" aria-label="Нумерация списка">
-              <button type="button" role="radio" aria-checked={markers === 'letters'} className={'seg-btn' + (markers === 'letters' ? ' on' : '')} onClick={() => setMarkers('letters')}>Буквы</button>
-              <button type="button" role="radio" aria-checked={markers === 'digits'} className={'seg-btn' + (markers === 'digits' ? ' on' : '')} onClick={() => setMarkers('digits')}>Цифры</button>
+              <button type="button" role="radio" aria-checked={markers === 'letters'} className={'seg-btn' + (markers === 'letters' ? ' on' : '')} onClick={() => setMarkers('letters')}>Буквы · a, b, c</button>
+              <button type="button" role="radio" aria-checked={markers === 'digits'} className={'seg-btn' + (markers === 'digits' ? ' on' : '')} onClick={() => setMarkers('digits')}>Цифры · 1, 2, 3</button>
             </div>
             <button className="btn btn-accent mt8" onClick={saveEdit}>Сохранить</button>
             <button type="button" className="btn btn-ghost btn-exit" onClick={onSignOut}>
