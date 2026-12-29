@@ -80,7 +80,9 @@ export default function App() {
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (idx === screenIdx || still || !el) { go(); return; }
     const sl = slideRef.current;
+    const parts = () => el.querySelectorAll(':scope > .scroll, :scope > .top, :scope > .tabs');
     clearTimeout(sl.timer); sl.ghost?.remove(); el.classList.remove('slide-in');
+    parts().forEach((c) => { c.style.animation = ''; });
     const ghost = document.createElement('div');
     ghost.className = 'tab-ghost'; ghost.setAttribute('aria-hidden', 'true');
     for (const ch of el.children) {
@@ -94,7 +96,8 @@ export default function App() {
     void el.offsetWidth; // перезапуск анимации при быстрых нажатиях
     el.classList.add('slide-in');
     sl.ghost = ghost;
-    sl.timer = setTimeout(() => { ghost.remove(); el.classList.remove('slide-in'); sl.ghost = null; }, 600);
+    // в конце не даём сработать анимации появления экрана заново (из-за неё была вспышка после перехода)
+    sl.timer = setTimeout(() => { ghost.remove(); parts().forEach((c) => { c.style.animation = 'none'; }); el.classList.remove('slide-in'); sl.ghost = null; }, 600);
     go();
   };
 
