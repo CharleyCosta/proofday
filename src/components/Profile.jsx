@@ -275,10 +275,10 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
             <input id="ed-name" className="input" value={form.name} maxLength={40} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <label className="label" htmlFor="ed-bio">О себе</label>
             <input id="ed-bio" className="input" value={form.bio} maxLength={160} onChange={(e) => setForm({ ...form, bio: e.target.value })} />
-            <div className="label">Задачи в посте помечать</div>
-            <div className="seg" role="radiogroup" aria-label="Как помечать задачи">
-              <button type="button" role="radio" aria-checked={markers === 'letters'} className={'seg-btn' + (markers === 'letters' ? ' on' : '')} onClick={() => setMarkers('letters')}>Буквами · a, b, c</button>
-              <button type="button" role="radio" aria-checked={markers === 'digits'} className={'seg-btn' + (markers === 'digits' ? ' on' : '')} onClick={() => setMarkers('digits')}>Цифрами · 1, 2, 3</button>
+            <div className="label">Нумерация списка</div>
+            <div className="seg" role="radiogroup" aria-label="Нумерация списка">
+              <button type="button" role="radio" aria-checked={markers === 'letters'} className={'seg-btn' + (markers === 'letters' ? ' on' : '')} onClick={() => setMarkers('letters')}>Буквы</button>
+              <button type="button" role="radio" aria-checked={markers === 'digits'} className={'seg-btn' + (markers === 'digits' ? ' on' : '')} onClick={() => setMarkers('digits')}>Цифры</button>
             </div>
             <button className="btn btn-accent mt8" onClick={saveEdit}>Сохранить</button>
             <button type="button" className="btn btn-ghost btn-exit" onClick={onSignOut}>
