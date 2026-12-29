@@ -18,7 +18,8 @@ export function drawSeal(ctx, w, h, now) {
   ctx.font = `500 ${Math.round(u * 0.86)}px Onest, system-ui, sans-serif`;
   const w2 = ctx.measureText(l2).width;
   const ic = Math.round(u * 2.3), pad = Math.round(u * 0.42), gap = Math.round(u * 0.6);
-  const bw = pad + ic + gap + Math.max(w1, w2) + pad * 2.2, bh = ic + pad * 2;
+  const padL = Math.round(pad * 1.7), padR = Math.round(pad * 2.2); // слева больше воздуха: иконка не прижата к скруглению
+  const bw = padL + ic + gap + Math.max(w1, w2) + padR, bh = ic + pad * 2;
   const x = w - bw - Math.round(u * 0.9), y = h - bh - Math.round(u * 0.9), r = bh / 2;
   // плашка: почти прозрачное стекло с тонкой светлой кромкой
   rrect(ctx, x, y, bw, bh, r);
@@ -26,13 +27,13 @@ export function drawSeal(ctx, w, h, now) {
   ctx.lineWidth = Math.max(1, u / 14); ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.stroke();
   // иконка
   if (sealIcon && sealIcon.complete && sealIcon.naturalWidth) {
-    ctx.save(); rrect(ctx, x + pad, y + pad, ic, ic, ic * 0.28); ctx.clip();
-    ctx.globalAlpha = 0.94; ctx.drawImage(sealIcon, x + pad, y + pad, ic, ic); ctx.restore();
+    ctx.save(); rrect(ctx, x + padL, y + pad, ic, ic, ic * 0.28); ctx.clip();
+    ctx.globalAlpha = 0.94; ctx.drawImage(sealIcon, x + padL, y + pad, ic, ic); ctx.restore();
   }
   // текст с мягкой тенью — читается и на светлом фоне
   ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = u * 0.35; ctx.shadowOffsetY = u * 0.06;
   ctx.fillStyle = '#FFFFFF'; ctx.textBaseline = 'middle';
-  const tx = x + pad + ic + gap;
+  const tx = x + padL + ic + gap;
   ctx.font = `600 ${Math.round(u * 1.02)}px Onest, system-ui, sans-serif`;
   ctx.fillText(l1, tx, y + bh / 2 - u * 0.55);
   ctx.font = `500 ${Math.round(u * 0.86)}px Onest, system-ui, sans-serif`;
