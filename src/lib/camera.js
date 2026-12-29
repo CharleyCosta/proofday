@@ -1,4 +1,45 @@
-import { longDate, hms } from './time.js';
+import { hms } from './time.js';
+
+// Пломба ProofDay в углу кадра: прозрачная стеклянная плашка, иконка приложения, дата и время устройства.
+const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+let sealIcon = null;
+if (typeof Image !== 'undefined') { sealIcon = new Image(); sealIcon.src = '/icon-192.png?v=2'; }
+function rrect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+export function drawSeal(ctx, w, h, now) {
+  const u = Math.max(14, Math.round(Math.min(w, h) / 26)); // базовый размер текста
+  const l1 = 'ProofDay';
+  const l2 = `${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()} · ${hms(now)}`;
+  ctx.save();
+  ctx.font = `600 ${Math.round(u * 1.02)}px Onest, system-ui, sans-serif`;
+  const w1 = ctx.measureText(l1).width;
+  ctx.font = `500 ${Math.round(u * 0.86)}px Onest, system-ui, sans-serif`;
+  const w2 = ctx.measureText(l2).width;
+  const ic = Math.round(u * 2.3), pad = Math.round(u * 0.42), gap = Math.round(u * 0.6);
+  const bw = pad + ic + gap + Math.max(w1, w2) + pad * 2.2, bh = ic + pad * 2;
+  const x = w - bw - Math.round(u * 0.9), y = h - bh - Math.round(u * 0.9), r = bh / 2;
+  // плашка: почти прозрачное стекло с тонкой светлой кромкой
+  rrect(ctx, x, y, bw, bh, r);
+  ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fill();
+  ctx.lineWidth = Math.max(1, u / 14); ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.stroke();
+  // иконка
+  if (sealIcon && sealIcon.complete && sealIcon.naturalWidth) {
+    ctx.save(); rrect(ctx, x + pad, y + pad, ic, ic, ic * 0.28); ctx.clip();
+    ctx.globalAlpha = 0.94; ctx.drawImage(sealIcon, x + pad, y + pad, ic, ic); ctx.restore();
+  }
+  // текст с мягкой тенью — читается и на светлом фоне
+  ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = u * 0.35; ctx.shadowOffsetY = u * 0.06;
+  ctx.fillStyle = '#FFFFFF'; ctx.textBaseline = 'middle';
+  const tx = x + pad + ic + gap;
+  ctx.font = `600 ${Math.round(u * 1.02)}px Onest, system-ui, sans-serif`;
+  ctx.fillText(l1, tx, y + bh / 2 - u * 0.55);
+  ctx.font = `500 ${Math.round(u * 0.86)}px Onest, system-ui, sans-serif`;
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.fillText(l2, tx, y + bh / 2 + u * 0.62);
+  ctx.restore();
+}
 
 export const MIN_SEC = 2;
 export const MAX_SEC = 5;
@@ -59,17 +100,7 @@ export function startCompositor(video, canvas, look = { zoom: 1, bw: false }) {
         ctx.fillRect(0, 0, w, h);
         ctx.globalCompositeOperation = 'source-over';
       }
-      const now = new Date();
-      const fs = Math.max(14, Math.round(w / 32));
-      const text = 'ProofDay · ' + longDate(now) + ' · ' + hms(now);
-      ctx.font = `600 ${fs}px Onest, system-ui, sans-serif`;
-      const pad = Math.round(fs * 0.6);
-      const tw = ctx.measureText(text).width;
-      ctx.fillStyle = 'rgba(0,0,0,0.55)';
-      ctx.fillRect(pad, h - fs * 2 - pad, tw + pad * 2, fs * 2);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text, pad * 2, h - fs - pad);
+      drawSeal(ctx, w, h, new Date());
     }
     raf = requestAnimationFrame(draw);
   };
