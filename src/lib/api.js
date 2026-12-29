@@ -62,12 +62,14 @@ function supabaseApi() {
     async pulse() {
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const dayAgo = new Date(Date.now() - 86400000).toISOString();
-      const liveQ = () => sb.from('tasks').select('id', { count: 'exact', head: true }).is('done_at', null).gte('started_at', dayAgo);
+      // Только реальные данные: люди (не задачи) с незавершённой задачей за сутки, без пауз; видимость — как в ленте (RLS).
+      const liveQ = () => sb.from('tasks').select('user_id').is('done_at', null).gte('started_at', dayAgo).limit(5000);
       let live = await liveQ().is('paused_at', null);
-      if (live.error || live.count === null) live = await liveQ(); // в базе ещё нет колонки paused_at
+      if (live.error) live = await liveQ(); // в базе ещё нет колонки paused_at
+      const people = new Set((live.data || []).map((r) => r.user_id)).size;
       const done = await sb.from('tasks').select('id', { count: 'exact', head: true }).gte('done_at', today.toISOString());
-      const recent = check(await sb.from('tasks').select('title, done_at, profile:profiles!tasks_user_id_fkey(handle)').not('done_at', 'is', null).order('done_at', { ascending: false }).limit(8));
-      return { live: live.count || 0, doneToday: done.count || 0, recent };
+      const recent = check(await sb.from('tasks').select('id, title, done_at, profile:profiles!tasks_user_id_fkey(id, handle, name, avatar_color)').not('done_at', 'is', null).order('done_at', { ascending: false }).limit(8));
+      return { live: people, doneToday: done.count || 0, recent };
     },
 
     async createTask({ title, weight, visibility, video, sec, inspiredBy }) {
@@ -217,9 +219,9 @@ function demoApi() {
       const today = new Date(); today.setHours(0, 0, 0, 0);
       const vis = db.tasks.filter(visible);
       return {
-        live: vis.filter((t) => !t.done_at && !t.paused_at && Date.now() - new Date(t.started_at) < 86400000).length,
+        live: new Set(vis.filter((t) => !t.done_at && !t.paused_at && Date.now() - new Date(t.started_at) < 86400000).map((t) => t.user_id)).size,
         doneToday: vis.filter((t) => t.done_at && new Date(t.done_at) >= today).length,
-        recent: vis.filter((t) => t.done_at).sort((a, b) => b.done_at.localeCompare(a.done_at)).slice(0, 8).map((t) => ({ title: t.title, done_at: t.done_at, profile: { handle: prof(t.user_id)?.handle } })),
+        recent: vis.filter((t) => t.done_at).sort((a, b) => b.done_at.localeCompare(a.done_at)).slice(0, 8).map((t) => ({ id: t.id, title: t.title, done_at: t.done_at, profile: prof(t.user_id) })),
       };
     },
 

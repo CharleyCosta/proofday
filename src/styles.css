@@ -753,11 +753,32 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .live-wrap.enter, .live-wrap.enter .live-pill { transition: none; }
 @keyframes live-in { from { opacity: 0; transform: translate3d(0, 4px, 0); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .glass-loader, .gl-sheen, .has-nav > .scroll, .has-nav > .top, .has-nav > .tabs, .has-nav.slide-in > *, .tab-ghost, .live-wrap { animation: none; } .live-wrap, .live-wrap .live-pill { transition: none; } }
-/* «Сейчас в деле» — компактнее (~на 40% ниже) */
-:root .card.pulse { padding: 11px 16px 10px; border-radius: 22px; }
-.card.pulse .pulse-head { padding-bottom: 8px; margin-bottom: 8px; }
-.card.pulse .pulse-title { font-size: 13px; }
-.card.pulse .pulse-sub { font-size: 11px; }
-.card.pulse .pulse-num { font-size: 32px; }
-.card.pulse .pulse-lbl { font-size: 12.5px; line-height: 1.35; margin-top: 4px; }
-.card.pulse .ticker { margin-top: 8px; padding-top: 8px; font-size: 12px; }
+/* «Сейчас в деле» — виджет из жидкого стекла: плитка с числом + карусель последних выполнений */
+.pk { position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; padding: 8px; border-radius: 26px; overflow: hidden;
+  background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border: 1px solid rgba(255,255,255,.10);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 10px 30px rgba(0,0,0,.35); }
+:root[data-theme="light"] .pk { background: linear-gradient(180deg, rgba(0,0,0,.035), rgba(0,0,0,.055)); border-color: rgba(0,0,0,.08); box-shadow: inset 0 1px 0 rgba(255,255,255,.7); }
+.pk-tile { position: relative; border-radius: 19px; padding: 10px 12px; overflow: hidden; color: #F5F5F7; background: #0a0b0d;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.06); }
+.pk-tile::before { content: ""; position: absolute; left: -10%; right: -10%; bottom: -38px; height: 70px; background: linear-gradient(90deg, #ffd23d, #3ddc84); filter: blur(22px); opacity: .75; }
+.pk-tile::after { content: ""; position: absolute; left: 10px; right: 10px; top: 2px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.7), rgba(255,255,255,0)); }
+.pk-num { position: relative; font-size: 40px; font-weight: 300; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pk-num.d4 { font-size: 30px; } .pk-num.d5 { font-size: 24px; }
+.pk-unit { position: relative; font-size: 11.5px; line-height: 1.25; color: rgba(255,255,255,.85); margin-top: 4px; }
+.pk-side { min-width: 0; padding: 4px 4px 4px 0; display: flex; flex-direction: column; gap: 4px; }
+.pk-k { padding-top: 2px; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.pk-empty { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.pk-car { position: relative; height: calc(3 * 26px); overflow: hidden; }
+.pk-list { transform: translate3d(0, 0, 0); }
+.pk-list.moving { transform: translate3d(0, -26px, 0); transition: transform .55s cubic-bezier(.65, 0, .35, 1); }
+.pk-row { height: 26px; display: flex; align-items: center; gap: 7px; min-width: 0; transform-origin: left center; color: var(--text); }
+.pk-list.moving .pk-row { transition: opacity .45s ease, transform .55s ease; }
+.pk-list.moving .pk-row.pk-out { opacity: 0; transform: scale(.9); }
+.pk-row.pk-in { opacity: 0; transform: scale(.9); }
+.pk-list.moving .pk-row.pk-in { opacity: 1; transform: none; }
+.pk-av { width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600;
+  background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.06)); border: 1px solid rgba(255,255,255,.18); }
+:root[data-theme="light"] .pk-av { background: rgba(0,0,0,.06); border-color: rgba(0,0,0,.1); }
+.pk-t { font-size: 12.5px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pk-t b { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .pk-list.moving, .pk-list.moving .pk-row { transition: none; } }

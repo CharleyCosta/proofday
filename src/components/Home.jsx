@@ -172,26 +172,52 @@ function NowSheet({ onStart, onClose }) {
   );
 }
 
+// Виджет «Сейчас в деле»: стеклянная плитка с реальным числом людей в процессе
+// и карусель реальных последних выполнений (строки едут вверх, верхняя гаснет). Никакой имитации.
+const ROW_H = 26;
 function Pulse({ pulse }) {
-  const [i, setI] = useState(0);
-  useEffect(() => { const t = setInterval(() => setI((x) => x + 1), 4000); return () => clearInterval(t); }, []);
   const recent = pulse?.recent || [];
-  const item = recent.length ? recent[i % recent.length] : null;
-  const live = pulse?.live || 0;
+  const live = pulse ? pulse.live || 0 : null;
+  const list = [...recent].reverse(); // старые сверху, самое свежее снизу
+  const n = list.length;
+  const cycle = n > 3;
+  const newestId = recent[0]?.id;
+  const [off, setOff] = useState(0);
+  const [moving, setMoving] = useState(false);
+  useEffect(() => { setOff(Math.max(0, n - 3)); setMoving(false); }, [newestId, n]);
+  useEffect(() => {
+    if (!cycle || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
+    const t = setInterval(() => setMoving(true), 3200);
+    return () => clearInterval(t);
+  }, [cycle]);
+  useEffect(() => {
+    if (!moving) return undefined;
+    const t = setTimeout(() => { setMoving(false); setOff((x) => (x + 1) % Math.max(1, n)); }, 600);
+    return () => clearTimeout(t);
+  }, [moving, n]);
+  const rows = cycle ? [0, 1, 2, 3].map((k) => list[(off + k) % n]) : list;
+  const digits = live === null ? 1 : String(live).length;
   return (
-    <section className="card pulse">
-      <div className="pulse-head">
-        <div className="pulse-title"><span className="dot glow" />Сейчас в деле</div>
-        <div className="pulse-sub">обновляется вживую</div>
+    <section className="pk" aria-label="Сейчас в деле">
+      <div className="pk-tile">
+        <div className={'pk-num' + (digits >= 5 ? ' d5' : digits === 4 ? ' d4' : '')}>{live === null ? '…' : live.toLocaleString('ru-RU')}</div>
+        <div className="pk-unit">{plural(live || 0, ['человек', 'человека', 'человек'])}<br />в деле сейчас</div>
       </div>
-      <div className="pulse-body">
-        <div className="pulse-num">{pulse ? live.toLocaleString('ru-RU') : '…'}</div>
-        <div className="pulse-lbl">
-          {pulse && live === 0 ? <>Пока никто не начал. Можешь быть первым.</>
-            : <>{plural(live, ['человек сейчас что-то делает', 'человека сейчас что-то делают', 'человек сейчас что-то делают'])}. Ты не один.</>}
-        </div>
+      <div className="pk-side">
+        <div className="pk-k">Только что</div>
+        {n === 0 ? <div className="pk-empty">{pulse ? 'Пока никто не закрыл задачу' : ''}</div> : (
+          <div className="pk-car">
+            <div className={'pk-list' + (moving ? ' moving' : '')}>
+              {rows.map((r, k) => (
+                <div key={(cycle ? off + k : k) + ':' + r.id} className={'pk-row' + (cycle && k === 0 ? ' pk-out' : '') + (cycle && k === 3 ? ' pk-in' : '')}>
+                  <span className="pk-av">{(r.profile?.name || r.profile?.handle || '?').trim().charAt(0).toUpperCase()}</span>
+                  <span className="pk-t"><b>{r.profile?.handle}</b> закрыл(а) «{r.title}»</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
-      {item && <div className="ticker"><span className="accent">✓</span> Только что: <b>{item.profile?.handle}</b> закрыл(а) «{item.title}»</div>}
     </section>
   );
 }
