@@ -712,7 +712,8 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .ob-anon .ob-second { background: transparent; color: var(--text); border: 1px solid color-mix(in srgb, var(--text) 30%, transparent); }
 .btn-exit { display: flex; align-items: center; justify-content: center; gap: 8px; }
 /* Статистика одной строкой, подробности по нажатию */
-.stat-row { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 14px; padding: 11px 16px; border-radius: 16px; border: 1px solid var(--border2); background: var(--glass); color: var(--muted); font: inherit; font-size: 11px; cursor: pointer; }
+.stat-row { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 14px; padding: 11px 16px; border-radius: 16px; border: 1px solid transparent; background: rgba(255,255,255,.035); color: var(--muted); font: inherit; font-size: 11px; cursor: pointer; }
+:root[data-theme="light"] .stat-row { background: rgba(0,0,0,.035); } /* без рамки, лёгкое стекло */
 .stat-row span { flex: 1; min-width: 0; }
 .stat-row b { display: block; font-size: 18px; font-weight: 500; color: var(--text); }
 .stat-row i { font-style: normal; font-size: 18px; }
