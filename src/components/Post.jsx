@@ -167,16 +167,19 @@ function Checklist({ task, canEdit }) {
   const [pop, setPop] = useState(null);
   useEffect(() => { setItems(task.items); }, [task.items]);
   const n = items.filter((x) => x.done).length;
+  const full = n === items.length;
+  const [lit, setLit] = useState(false); // полоска «вдыхает» зелёным только когда последнюю галочку поставили сейчас
   const toggle = (i) => {
     if (!canEdit) return;
     const next = items.map((x, j) => (j === i ? { ...x, done: !x.done } : x));
     setItems(next);
     setPop(next[i].done ? i + ':' + Date.now() : null);
+    setLit(next.every((x) => x.done));
     api.setItems(task.id, next).catch(() => setItems(items));
   };
   return (
     <div className="ck-wrap grow">
-      <div className="ck-head"><span><b>{n} из {items.length}</b> задач</span><span className="ck-bar"><i style={{ width: (n / items.length) * 100 + '%' }} /></span></div>
+      <div className="ck-head"><span><b>{n} из {items.length}</b> задач</span><span className={'ck-bar' + (full ? ' full' : '') + (full && lit ? ' lit' : '')}><i style={{ width: (n / items.length) * 100 + '%' }} /></span></div>
       <div className="ck-list">
         {items.map((it, i) => (
           <button type="button" key={i} className={'ck' + (it.done ? ' done' : '') + (pop && pop.startsWith(i + ':') ? ' pop' : '')} onClick={() => toggle(i)} disabled={!canEdit} aria-pressed={it.done}>

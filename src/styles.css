@@ -814,8 +814,15 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .post-body:has(.ck-wrap) { align-items: flex-start; }
 .ck-head { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; font-size: 13px; color: var(--muted); }
 .ck-head b { color: var(--text); font-weight: 600; }
-.ck-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--border2); overflow: hidden; }
-.ck-bar i { display: block; height: 100%; border-radius: 2px; background: #ff9f0a; transition: width .5s cubic-bezier(.34,1.3,.55,1); }
+.ck-bar { flex: 1; height: 1px; border-radius: 0; background: color-mix(in srgb, var(--text) 14%, transparent); }
+.ck-bar i { display: block; height: 100%; border-radius: 0; background: var(--text); transition: width .5s cubic-bezier(.33,1,.68,1); }
+/* все задачи закрыты: полоска зелёная; если закрыли только что — через паузу «вдыхает» зелёным */
+.ck-bar.full i { background: #c6f24e; box-shadow: 0 0 3px rgba(198,242,78,.25); }
+:root[data-theme="light"] .ck-bar.full i { background: #6fae0f; box-shadow: none; }
+.ck-bar.lit i { animation: ck-vdoh 1.1s ease-in-out .85s both; }
+@keyframes ck-vdoh { 0% { background: var(--text); box-shadow: none; transform: scaleY(1); } 20% { background: #c6f24e; } 50% { box-shadow: 0 0 14px 2px rgba(198,242,78,.7); transform: scaleY(2); } 100% { background: #c6f24e; box-shadow: 0 0 3px rgba(198,242,78,.25); transform: none; } }
+:root[data-theme="light"] .ck-bar.lit i { animation: none; }
+@media (prefers-reduced-motion: reduce) { .ck-bar.lit i { animation: none; } }
 .ck-list { display: flex; flex-direction: column; gap: 12px; }
 .ck { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 0; text-align: left; background: none; border: 0; color: var(--text); font-size: 14px; line-height: 20px; }
 .ck:disabled { opacity: 1; cursor: default; }
