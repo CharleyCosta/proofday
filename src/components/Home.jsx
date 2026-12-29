@@ -326,11 +326,11 @@ export default function Home({ me, followingIds, paused, reloadKey, onStart, onF
       </div>
       <div className="scroll" ref={ptr.scroller}>
         <div className="ptr-inner" ref={ptr.inner}>
-        <div className={'ptr' + (ptr.busy ? ' busy' : '') + (ptr.ready ? ' ready' : '')} aria-hidden={!ptr.busy} role="status" aria-label={ptr.busy ? 'Обновляю' : undefined}
+        {(ptr.pull > 0 || ptr.busy) && <div className={'ptr' + (ptr.busy ? ' busy' : '') + (ptr.ready ? ' ready' : '')} aria-hidden={!ptr.busy} role="status" aria-label={ptr.busy ? 'Обновляю' : undefined}
           style={{ opacity: Math.min(1, ptr.pull / ptr.trigger) }}>
           <svg className="ptr-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
           <span className="ptr-spin" />
-        </div>
+        </div>}
         <div className="pad-x mt14">
           <Hero />
           <Pulse pulse={pulse} />
