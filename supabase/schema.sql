@@ -74,6 +74,12 @@ create table if not exists public.backlog (
 
 -- Пауза: задача отложена, не «в деле».
 alter table public.tasks add column if not exists paused_at timestamptz;
+-- Несколько задач в одном посте: список [{t, done}] от 2 до 10 штук (29 дек 2026). Править может только автор (политика «tasks update own»).
+alter table public.tasks add column if not exists items jsonb;
+alter table public.tasks drop constraint if exists tasks_items_check;
+alter table public.tasks add constraint tasks_items_check check (
+  items is null or (jsonb_typeof(items) = 'array' and jsonb_array_length(items) between 2 and 10 and length(items::text) < 3000)
+);
 
 -- «Друзья» = взаимная подписка.
 create or replace function public.are_friends(a uuid, b uuid)
