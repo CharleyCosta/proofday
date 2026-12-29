@@ -834,3 +834,15 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .ck:not(:disabled):active .ck-box { transform: scale(.88); }
 .ck-tx { min-width: 0; overflow-wrap: anywhere; transition: color .2s ease; }
 .ck.done .ck-tx { color: color-mix(in srgb, var(--text) 42%, transparent); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text) 42%, transparent); }
+
+/* Свайп вниз для обновления ленты (главная) */
+.ptr-inner { position: relative; }
+.ptr { position: absolute; top: -46px; left: 50%; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text);
+  background: var(--glass); border: 1px solid var(--glassBorder); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgba(255,255,255,.1); pointer-events: none; }
+.ptr-arrow { transition: transform .25s cubic-bezier(.34,1.4,.55,1); }
+.ptr.ready .ptr-arrow { transform: rotate(180deg); }
+.ptr-spin { display: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--text) 25%, transparent); border-top-color: var(--text); animation: ptr-spin .8s linear infinite; }
+.ptr.busy .ptr-arrow { display: none; }
+.ptr.busy .ptr-spin { display: block; }
+@keyframes ptr-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ptr-spin { animation-duration: 2s; } }

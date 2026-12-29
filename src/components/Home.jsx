@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { cached, remember } from '../lib/cache.js';
 import { isStale, plural } from '../lib/time.js';
@@ -6,6 +6,7 @@ import { tempoAdvice, fitTag, WEIGHTS } from '../lib/tempo.js';
 import { IClose, GlassLoader } from './Icons.jsx';
 import Post from './Post.jsx';
 import { useMarkers, marker, MAX_ITEMS } from '../lib/markers.js';
+import { usePullRefresh } from '../lib/pull.js';
 
 const today = () => new Date().toDateString();
 
@@ -297,6 +298,11 @@ export default function Home({ me, followingIds, paused, reloadKey, onStart, onF
     api.feed({ following: tab === 'following', followingIds }).then(setTasks).catch((e) => setError(e.message));
     api.pulse().then(setPulse).catch(() => {});
   }, [tab, followingIds, reloadKey]);
+  const refresh = useCallback(() => Promise.all([
+    api.feed({ following: tab === 'following', followingIds }).then((t) => { setError(''); setTasks(t); }).catch((e) => setError(e.message)),
+    api.pulse().then(setPulse).catch(() => {}),
+  ]), [tab, followingIds]);
+  const ptr = usePullRefresh(refresh);
   // «обновляется вживую»: счётчик перечитываем каждые 30 секунд
   useEffect(() => { const t = setInterval(() => api.pulse().then(setPulse).catch(() => {}), 30000); return () => clearInterval(t); }, []);
 
@@ -318,7 +324,13 @@ export default function Home({ me, followingIds, paused, reloadKey, onStart, onF
         <button className={tab === 'foryou' ? 'on' : ''} onClick={() => setTab('foryou')}>Для вас</button>
         <button className={tab === 'following' ? 'on' : ''} onClick={() => setTab('following')}>Подписки</button>
       </div>
-      <div className="scroll">
+      <div className="scroll" ref={ptr.scroller}>
+        <div className="ptr-inner" ref={ptr.inner}>
+        <div className={'ptr' + (ptr.busy ? ' busy' : '') + (ptr.ready ? ' ready' : '')} aria-hidden={!ptr.busy} role="status" aria-label={ptr.busy ? 'Обновляю' : undefined}
+          style={{ opacity: Math.min(1, ptr.pull / ptr.trigger) }}>
+          <svg className="ptr-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+          <span className="ptr-spin" />
+        </div>
         <div className="pad-x mt14">
           <Hero />
           <Pulse pulse={pulse} />
@@ -332,6 +344,7 @@ export default function Home({ me, followingIds, paused, reloadKey, onStart, onF
           {visible.map((t) => (
             <Post key={t.id} task={t} me={me.id} onOpenProfile={onOpenProfile} onReact={react} onStartOwn={(x) => onStart({ inspiredBy: x.user_id })} onFinish={onFinish} onPause={pause} />
           ))}
+        </div>
         </div>
       </div>
       {nowAsk && <NowSheet onStart={() => { bumpNudge(); setNowAsk(false); onPick(); }} onClose={snoozeNudge} />}
