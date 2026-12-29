@@ -819,7 +819,8 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .ck:disabled { opacity: 1; cursor: default; }
 .ck-box { position: relative; width: 20px; height: 20px; flex-shrink: 0; border-radius: 3px; border: 1.5px solid var(--muted3); display: flex; align-items: center; justify-content: center; color: #F5F5F7;
   transition: background .2s ease, border-color .2s ease, transform .3s cubic-bezier(.34,1.6,.55,1); }
-.ck-box { color: color-mix(in srgb, var(--text) 62%, transparent); }
+.ck-box { color: #F5F5F7; }
+:root[data-theme="light"] .ck-box { color: var(--text); }
 /* Галочка как от руки: крупная, выходит за верхний край квадратика */
 .ck-tick { position: absolute; left: -3px; top: -6px; width: 24px; height: 24px; overflow: visible; }
 .ck-tick path { stroke-dasharray: 30; stroke-dashoffset: 0; }
@@ -829,7 +830,7 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 @keyframes ck-spring { 0% { transform: scale(.85); } 18% { transform: scale(1.06); } 36% { transform: scale(.97); } 55% { transform: scale(1.015); } 75% { transform: scale(.995); } 100% { transform: scale(1); } }
 @keyframes ck-draw { from { stroke-dashoffset: 30; } }
 @media (prefers-reduced-motion: reduce) { .ck.pop .ck-tick path, .ck.pop .ck-box { animation: none; } }
-.ck.done .ck-box { background: transparent; border-color: var(--muted3); }
+.ck.done .ck-box { background: transparent; border-color: color-mix(in srgb, var(--text) 22%, transparent); }
 .ck:not(:disabled):active .ck-box { transform: scale(.88); }
 .ck-tx { min-width: 0; overflow-wrap: anywhere; transition: color .2s ease; }
-.ck.done .ck-tx { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent); }
+.ck.done .ck-tx { color: color-mix(in srgb, var(--text) 42%, transparent); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text) 42%, transparent); }
