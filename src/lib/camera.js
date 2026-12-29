@@ -18,9 +18,9 @@ export function drawSeal(ctx, w, h, now) {
   ctx.font = `500 ${Math.round(u * 0.86)}px Onest, system-ui, sans-serif`;
   const w2 = ctx.measureText(l2).width;
   const ic = Math.round(u * 2.3), pad = Math.round(u * 0.42), gap = Math.round(u * 0.6);
-  const padL = Math.round(pad * 1.7), padR = Math.round(pad * 2.2); // слева больше воздуха: иконка не прижата к скруглению
+  const padL = pad, padR = Math.round(pad * 2.2);
   const bw = padL + ic + gap + Math.max(w1, w2) + padR, bh = ic + pad * 2;
-  const x = w - bw - Math.round(u * 0.9), y = h - bh - Math.round(u * 0.9), r = bh / 2;
+  const x = w - bw - Math.round(u * 0.9), y = h - bh - Math.round(u * 0.9), r = ic * 0.28 + pad; // скругление как у иконки, а не капсула
   // плашка: почти прозрачное стекло с тонкой светлой кромкой
   rrect(ctx, x, y, bw, bh, r);
   ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fill();
