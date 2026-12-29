@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { dayKey } from './time.js';
 import { reactionLabel } from './reactions.js';
 
+let itemsCheck = null;
 const SB_URL = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 export const DEMO = !SB_URL || !KEY;
@@ -72,11 +73,19 @@ function supabaseApi() {
       return { live: people, doneToday: done.count || 0, recent };
     },
 
-    async createTask({ title, weight, visibility, video, sec, inspiredBy }) {
+    async createTask({ title, weight, visibility, video, sec, inspiredBy, items }) {
       const id = await uid();
       const path = `${id}/${crypto.randomUUID()}-start${video.gallery ? '-g' : ''}.${video.ext}`;
       check(await sb.storage.from('videos').upload(path, video.blob, { contentType: video.type }));
-      return check(await sb.from('tasks').insert({ user_id: id, title, weight, visibility, start_video_path: path, start_video_sec: sec, ...(inspiredBy && inspiredBy !== id ? { inspired_by: inspiredBy } : {}) }).select(TASK_SELECT).single());
+      return check(await sb.from('tasks').insert({ user_id: id, title, weight, visibility, start_video_path: path, start_video_sec: sec, ...(inspiredBy && inspiredBy !== id ? { inspired_by: inspiredBy } : {}), ...(items ? { items } : {}) }).select(TASK_SELECT).single());
+    },
+    // Несколько задач в одном посте: работает, только когда в базе есть колонка items.
+    supportsItems() {
+      if (!itemsCheck) itemsCheck = sb.from('tasks').select('items').limit(1).then((r) => !r.error).catch(() => false);
+      return itemsCheck;
+    },
+    async setItems(taskId, items) {
+      check(await sb.from('tasks').update({ items }).eq('id', taskId));
     },
     async completeTask(taskId, { video, sec, feel, feel_note }) {
       const id = await uid();
@@ -225,13 +234,15 @@ function demoApi() {
       };
     },
 
-    async createTask({ title, weight, visibility, video, sec, inspiredBy }) {
+    async createTask({ title, weight, visibility, video, sec, inspiredBy, items }) {
       const id = 't' + Date.now();
       const path = `${ME}/${id}-start${video.gallery ? '-g' : ''}.${video.ext}`;
       await idbPut(path, video.blob);
-      const t = { id, user_id: ME, title, weight, visibility, start_video_path: path, start_video_sec: sec, started_at: new Date().toISOString(), done_at: null, inspired_by: inspiredBy || null };
+      const t = { id, user_id: ME, title, weight, visibility, start_video_path: path, start_video_sec: sec, started_at: new Date().toISOString(), done_at: null, inspired_by: inspiredBy || null, items: items || null };
       db.tasks.push(t); save(); return full(t);
     },
+    supportsItems() { return Promise.resolve(true); },
+    async setItems(taskId, items) { const t = db.tasks.find((x) => x.id === taskId); if (t) { t.items = items; save(); } },
     async completeTask(taskId, { video, sec, feel, feel_note }) {
       const t = db.tasks.find((x) => x.id === taskId);
       if (!t || t.done_at) throw new Error('Задача уже завершена');

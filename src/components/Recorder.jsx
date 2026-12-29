@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useMarkers, marker } from '../lib/markers.js';
 import { api } from '../lib/api.js';
 import { openCamera, pickFormat, record, snapshot, startCompositor, applyZoom, applyExposure, focusAt, fromGallery, MIN_SEC, MAX_SEC } from '../lib/camera.js';
 import { IClose, IFlip, ISun, ICheck, IGallery } from './Icons.jsx';
@@ -60,6 +61,7 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
   const [clip, setClip] = useState(null);
   const [clipUrl, setClipUrl] = useState('');
   const [title, setTitle] = useState(preset?.title || '');
+  const markers = useMarkers();
   const weight = preset?.weight || 'medium'; // выбора сложности нет (убран по просьбе владельца)
   const [visibility, setVisibility] = useState('public');
   const feel = null;
@@ -141,7 +143,7 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
       const video = { blob: clip.blob, type: clip.type, ext: clip.ext, gallery: clip.gallery };
       const saved = proof
         ? await api.completeTask(task.id, { video, sec: clip.sec, feel, feel_note: feelNote.trim() || null })
-        : await api.createTask({ title: title.trim() || 'Задача без названия', weight, visibility, video, sec: clip.sec, inspiredBy: preset?.inspiredBy });
+        : await api.createTask({ title: title.trim() || 'Задача без названия', weight, visibility, video, sec: clip.sec, inspiredBy: preset?.inspiredBy, items: preset?.items });
       if (!proof) {
         await pause(Math.max(0, 1800 - (Date.now() - started))); // даже при быстром интернете анимацию видно
         setPublishing('fly'); await pause(450);
@@ -264,8 +266,13 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
 
         {(phase === 'review' || phase === 'saving') && !proof && (
           <div className="col gap10">
-            <label className="label" htmlFor="rec-title">Какая задача?</label>
-            <input id="rec-title" className="input" value={title} maxLength={140} onChange={(e) => setTitle(e.target.value)} placeholder="Например: разобрать почту" />
+            {preset?.items ? <>
+              <div className="label">Задачи</div>
+              <div className="rec-items">{preset.items.map((it, i) => <div key={i} className="rec-item"><span className="start-mk-inline">{marker(i, markers)}</span>{it.t}</div>)}</div>
+            </> : <>
+              <label className="label" htmlFor="rec-title">Какая задача?</label>
+              <input id="rec-title" className="input" value={title} maxLength={140} onChange={(e) => setTitle(e.target.value)} placeholder="Например: разобрать почту" />
+            </>}
             <div className="label">Кто увидит?</div>
             <div className="grid2">
               <button className={'opt' + (visibility === 'public' ? ' on' : '')} onClick={() => setVisibility('public')}>Всем</button>

@@ -5,6 +5,7 @@ import { isStale, plural } from '../lib/time.js';
 import { tempoAdvice, fitTag, WEIGHTS } from '../lib/tempo.js';
 import { IClose, GlassLoader } from './Icons.jsx';
 import Post from './Post.jsx';
+import { useMarkers, marker, MAX_ITEMS } from '../lib/markers.js';
 
 const today = () => new Date().toDateString();
 
@@ -121,18 +122,51 @@ export function StartSheet({ onStart, onClose }) {
   const order = (b) => { const f = fitTag(advice.rec, b.weight); return f.best ? 0 : f.ok ? 1 : 2; };
   const sorted = [...backlog].sort((a, b) => order(a) - order(b) || WEIGHTS[a.weight].n - WEIGHTS[b.weight].n);
 
-  const go = () => { const t = newTitle.trim(); if (t) onStart({ title: t }); };
+  // Несколько задач: одно поле; когда начинаешь писать, ниже появляется призрачная строка «+ Ещё задача» с бликом.
+  const [rows, setRows] = useState(['']);
+  const [multi, setMulti] = useState(false);
+  const markers = useMarkers();
+  const inputs = useRef([]);
+  const focusNext = useRef(-1);
+  useEffect(() => { api.supportsItems?.().then(setMulti).catch(() => {}); }, []);
+  useEffect(() => { if (focusNext.current >= 0) { inputs.current[focusNext.current]?.focus(); focusNext.current = -1; } }, [rows.length]);
+  const filled = rows.map((r) => r.trim()).filter(Boolean);
+  const setRow = (i, v) => setRows((rs) => rs.map((r, j) => (j === i ? v : r)));
+  const addRow = () => { focusNext.current = rows.length; setRows((rs) => [...rs, '']); };
+  const dropRow = (i) => setRows((rs) => (rs.length > 1 ? rs.filter((_, j) => j !== i) : rs));
+  const showGhost = multi && rows.length < MAX_ITEMS && rows[rows.length - 1].trim() !== '';
+  const go = () => {
+    if (!filled.length) return;
+    if (filled.length === 1) return onStart({ title: filled[0] });
+    const title = filled.join(', ').slice(0, 140);
+    onStart({ title, items: filled.map((t) => ({ t: t.slice(0, 140), done: false })) });
+  };
   const typed = useTyping(START_HINTS);
   return (
     <div className="start-screen" role="dialog" aria-modal="true" aria-labelledby="start-title">
       <div className="start-inner">
         <div id="start-title" className="start-title">Что будем делать сегодня?</div>
         <div className="body muted">Ничто так не ворует энергию, как задача, которая давно откладывается. Давай сделаем ее сегодня и вдохновим других любителей откладывать!</div>
-        <div className="start-field mt8">
-          <input className="input start-input" autoComplete="off" value={newTitle} maxLength={140} onChange={(e) => setNewTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') go(); }} aria-label="Название задачи" />
-          {!newTitle && <span className="start-ph" aria-hidden="true">{typed}<span className="start-caret" /></span>}
+        <div className="start-rows mt8">
+          {rows.map((r, i) => (
+            <div key={i} className={'start-field' + (multi ? ' has-mk' : '')}>
+              {multi && <span className="start-mk" aria-hidden="true">{marker(i, markers)}</span>}
+              <input ref={(el) => { inputs.current[i] = el; }} className="input start-input" autoComplete="off" value={r} maxLength={140}
+                onChange={(e) => setRow(i, e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') go(); if (e.key === 'Backspace' && !r && i > 0) { e.preventDefault(); focusNext.current = i - 1; dropRow(i); } }}
+                aria-label={rows.length > 1 ? 'Задача ' + marker(i, markers) : 'Название задачи'} />
+              {i === 0 && !r && <span className="start-ph" aria-hidden="true">{typed}<span className="start-caret" /></span>}
+            </div>
+          ))}
+          {showGhost && (
+            <button type="button" className="start-ghost" onClick={addRow}>
+              <span className="start-ghost-sheen" aria-hidden="true" />
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              Ещё задача
+            </button>
+          )}
         </div>
-        <button className="btn btn-accent big full" disabled={!newTitle.trim()} onClick={go}>Начать</button>
+        <button className="btn btn-accent big full" disabled={!filled.length} onClick={go}>Начать</button>
         <button className="btn btn-ghost big full start-close" onClick={onClose} aria-label="Закрыть"><span style={{ display: 'inline-flex', verticalAlign: 'middle', position: 'relative', top: 1 }}><IClose size={20} /></span></button>
       </div>
     </div>

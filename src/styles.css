@@ -472,6 +472,26 @@ html, body { overflow-x: clip; }
 .start-inner .btn-accent:disabled { opacity: 1; }
 .start-close { background: transparent; border: 1px solid var(--border2); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .start-input:focus + .start-ph .start-caret { display: none; }
+/* Список задач на экране публикации */
+.rec-items { display: flex; flex-direction: column; gap: 6px; }
+.rec-item { display: flex; gap: 12px; align-items: baseline; padding: 12px 14px; border-radius: 12px; background: var(--glass); border: 1px solid var(--glassBorder); font-size: 15px; }
+.start-mk-inline { color: var(--muted2); font-weight: 500; min-width: 10px; }
+/* Несколько задач: поля a, b, c и призрачная строка «+ Ещё задача» с бликом */
+.start-rows { display: flex; flex-direction: column; gap: 8px; }
+.start-rows .start-field { animation: row-in .45s cubic-bezier(.34,1.3,.55,1) both; }
+.start-rows .start-field:first-child { animation: none; }
+.start-mk { position: absolute; left: 20px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 16px; font-weight: 500; color: var(--muted2); pointer-events: none; z-index: 1; }
+.has-mk .start-input { padding-left: 42px; }
+.has-mk .start-ph { left: 43px; }
+.start-ghost { position: relative; overflow: hidden; height: 56px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+  background: transparent; border: 1px solid color-mix(in srgb, var(--text) 10%, transparent); color: color-mix(in srgb, var(--text) 40%, transparent); font-size: 14.5px;
+  animation: row-in .5s cubic-bezier(.34,1.3,.55,1) both; }
+.start-ghost-sheen { position: absolute; top: 0; bottom: 0; left: -50%; width: 45%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--text) 14%, transparent), transparent); animation: ghost-sheen 1.8s ease-in-out infinite; }
+.start-ghost:active { transform: scale(.98); }
+@keyframes ghost-sheen { from { transform: translateX(0); } to { transform: translateX(360%); } }
+@keyframes row-in { from { opacity: 0; transform: translate3d(0, -6px, 0) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .start-ghost, .start-ghost-sheen, .start-rows .start-field { animation: none; } }
 /* Камера на весь экран */
 .viewfinder.cam-full { position: fixed; inset: 0; z-index: 40; border-radius: 0; border: none; aspect-ratio: auto; background: #000; touch-action: none; color: #F2F3F5; }
 .cf-top { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; z-index: 2; }
@@ -782,3 +802,19 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .pk-t { font-size: 12.5px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pk-t b { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .pk-list.moving, .pk-list.moving .pk-row { transition: none; } }
+
+/* Пост с несколькими задачами: чек-лист */
+.post-body:has(.ck-wrap) { align-items: flex-start; }
+.ck-head { display: flex; align-items: center; gap: 10px; margin: 2px 0 10px; font-size: 13px; color: var(--muted); }
+.ck-head b { color: var(--text); font-weight: 600; }
+.ck-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--border2); overflow: hidden; }
+.ck-bar i { display: block; height: 100%; border-radius: 2px; background: #ff9f0a; transition: width .5s cubic-bezier(.34,1.3,.55,1); }
+.ck-list { display: flex; flex-direction: column; gap: 9px; }
+.ck { display: flex; align-items: center; gap: 10px; width: 100%; padding: 0; text-align: left; background: none; border: 0; color: var(--text); font-size: 16px; line-height: 1.3; }
+.ck:disabled { opacity: 1; cursor: default; }
+.ck-box { width: 20px; height: 20px; flex-shrink: 0; border-radius: 6px; border: 1.5px solid var(--border2); display: flex; align-items: center; justify-content: center; color: #000;
+  transition: background .2s ease, border-color .2s ease, transform .3s cubic-bezier(.34,1.6,.55,1); }
+.ck.done .ck-box { background: #ff9f0a; border-color: #ff9f0a; }
+.ck:not(:disabled):active .ck-box { transform: scale(.88); }
+.ck-tx { min-width: 0; overflow-wrap: anywhere; transition: color .2s ease; }
+.ck.done .ck-tx { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent); }

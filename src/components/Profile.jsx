@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react';
+import { useMarkers, setMarkers } from '../lib/markers.js';
 import { api } from '../lib/api.js';
 import { cached, remember } from '../lib/cache.js';
 import { dayKey, isStale, plural } from '../lib/time.js';
@@ -168,6 +169,7 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
   useEffect(() => { if (profile && !isMe) remember('profile:' + userId, profile); }, [profile]);
   const [tab, setTab] = useState('all');
   const [editing, setEditing] = useState(false);
+  const markers = useMarkers();
   const [form, setForm] = useState({ name: me.name, bio: me.bio });
   const [copied, setCopied] = useState(false);
   const [statsOpen, setStatsOpen] = useState(false);
@@ -274,6 +276,11 @@ export default function Profile({ userId, me, isFollowing, onToggleFollow, onBac
             <input id="ed-name" className="input" value={form.name} maxLength={40} onChange={(e) => setForm({ ...form, name: e.target.value })} />
             <label className="label" htmlFor="ed-bio">О себе</label>
             <input id="ed-bio" className="input" value={form.bio} maxLength={160} onChange={(e) => setForm({ ...form, bio: e.target.value })} />
+            <div className="label">Задачи в посте помечать</div>
+            <div className="seg" role="radiogroup" aria-label="Как помечать задачи">
+              <button type="button" role="radio" aria-checked={markers === 'letters'} className={'seg-btn' + (markers === 'letters' ? ' on' : '')} onClick={() => setMarkers('letters')}>Буквами · a, b, c</button>
+              <button type="button" role="radio" aria-checked={markers === 'digits'} className={'seg-btn' + (markers === 'digits' ? ' on' : '')} onClick={() => setMarkers('digits')}>Цифрами · 1, 2, 3</button>
+            </div>
             <button className="btn btn-accent mt8" onClick={saveEdit}>Сохранить</button>
             <button type="button" className="btn btn-ghost btn-exit" onClick={onSignOut}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff5a52" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>

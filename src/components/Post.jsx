@@ -161,6 +161,32 @@ function Preview({ path }) {
 const IPause = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>;
 const IResume = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" /></svg>;
 
+// Несколько задач в одном посте: чек-лист с квадратными галочками и прогрессом «2 из 4».
+function Checklist({ task, canEdit }) {
+  const [items, setItems] = useState(task.items);
+  useEffect(() => { setItems(task.items); }, [task.items]);
+  const n = items.filter((x) => x.done).length;
+  const toggle = (i) => {
+    if (!canEdit) return;
+    const next = items.map((x, j) => (j === i ? { ...x, done: !x.done } : x));
+    setItems(next);
+    api.setItems(task.id, next).catch(() => setItems(items));
+  };
+  return (
+    <div className="ck-wrap grow">
+      <div className="ck-head"><span><b>{n} из {items.length}</b> задач</span><span className="ck-bar"><i style={{ width: (n / items.length) * 100 + '%' }} /></span></div>
+      <div className="ck-list">
+        {items.map((it, i) => (
+          <button type="button" key={i} className={'ck' + (it.done ? ' done' : '')} onClick={() => toggle(i)} disabled={!canEdit} aria-pressed={it.done}>
+            <span className="ck-box">{it.done && <ICheck size={11} sw={3.4} />}</span>
+            <span className="ck-tx">{it.t}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onFinish, onPause, onDelete }) {
   const [picker, setPicker] = useState(null);
   const [hover, setHover] = useState(null);
@@ -241,11 +267,11 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
       </div>
 
       <div className="post-body">
-        <div className="post-title grow">{task.title}</div>
+        {task.items?.length > 1 ? <Checklist task={task} canEdit={mine && !done} /> : <div className="post-title grow">{task.title}</div>}
         {done
           ? <button className="stack" onClick={() => setBoth(true)} aria-label="Смотреть «До» и «После»">
               <span className="shot back"><Preview path={task.proof_video_path} /></span>
-              <span className="shot front"><Preview path={task.start_video_path} /><span className="shot-tag">До</span><GalleryTag path={isGallery(task.start_video_path) ? task.start_video_path : task.proof_video_path} className="gal-tag mini" /><span className="shot-check"><ICheck size={11} sw={3.4} /></span></span>
+              <span className="shot front"><Preview path={task.start_video_path} /><span className="shot-tag">До</span><GalleryTag path={isGallery(task.start_video_path) ? task.start_video_path : task.proof_video_path} className="gal-tag mini" /></span>
             </button>
           : <button className="shot" onClick={() => setVideo({ path: task.start_video_path, label: before })} aria-label="Смотреть «До»">
               <Preview path={task.start_video_path} /><span className="shot-tag">До</span><GalleryTag path={task.start_video_path} className="gal-tag mini" />
