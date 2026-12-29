@@ -411,7 +411,7 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
 .news-title { font-size: 15px; font-weight: 500; margin: 6px 0 2px; }
 
 /* Переключатель темы в шапке: солнце слева, луна справа, кружок переезжает */
-.theme-switch { position: relative; width: 68px; height: 34px; padding: 0 9px; border-radius: 999px; display: flex; align-items: center; justify-content: space-between;
+.theme-switch { position: relative; overflow: hidden; width: 68px; height: 34px; padding: 0 9px; border-radius: 999px; display: flex; align-items: center; justify-content: space-between;
   background: var(--glass); border: 1px solid var(--glassBorder); /* без светлой линии и градиента сверху: зазоры вокруг кружка читаются одинаково */
   color: var(--muted3); }
 .theme-switch svg { position: absolute; top: 50%; margin-top: -8px; z-index: 1; transition: color .35s ease; }
@@ -765,6 +765,9 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 
 /* новый экран (не через меню, например чужой профиль) мягко проявляется */
 .has-nav > .scroll, .has-nav > .top, .has-nav > .tabs { animation: screen-in .28s cubic-bezier(.22,1,.36,1) both; transform-origin: 50% 40%; }
+/* шапку не масштабируем: на iPhone после масштабирования текст и переключатель темы оставались размытыми */
+.has-nav > .top { animation-name: screen-fade; }
+@keyframes screen-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes screen-in { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: none; } }
 /* переход между вкладками меню «как линза»: экраны едут вбок в сторону линзы, с мягкой пружинкой */
 .has-nav { position: relative; }
