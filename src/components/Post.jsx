@@ -164,12 +164,14 @@ const IResume = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none
 // Несколько задач в одном посте: чек-лист с квадратными галочками и прогрессом «2 из 4».
 function Checklist({ task, canEdit }) {
   const [items, setItems] = useState(task.items);
+  const [pop, setPop] = useState(null);
   useEffect(() => { setItems(task.items); }, [task.items]);
   const n = items.filter((x) => x.done).length;
   const toggle = (i) => {
     if (!canEdit) return;
     const next = items.map((x, j) => (j === i ? { ...x, done: !x.done } : x));
     setItems(next);
+    setPop(next[i].done ? i + ':' + Date.now() : null);
     api.setItems(task.id, next).catch(() => setItems(items));
   };
   return (
@@ -177,7 +179,7 @@ function Checklist({ task, canEdit }) {
       <div className="ck-head"><span><b>{n} из {items.length}</b> задач</span><span className="ck-bar"><i style={{ width: (n / items.length) * 100 + '%' }} /></span></div>
       <div className="ck-list">
         {items.map((it, i) => (
-          <button type="button" key={i} className={'ck' + (it.done ? ' done' : '')} onClick={() => toggle(i)} disabled={!canEdit} aria-pressed={it.done}>
+          <button type="button" key={i} className={'ck' + (it.done ? ' done' : '') + (pop && pop.startsWith(i + ':') ? ' pop' : '')} onClick={() => toggle(i)} disabled={!canEdit} aria-pressed={it.done}>
             <span className="ck-box">{it.done && <svg className="ck-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 13.5l5 5L22 3" /></svg>}</span>
             <span className="ck-tx">{it.t}</span>
           </button>

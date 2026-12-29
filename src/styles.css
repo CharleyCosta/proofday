@@ -816,10 +816,14 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
   transition: background .2s ease, border-color .2s ease, transform .3s cubic-bezier(.34,1.6,.55,1); }
 .ck-box { color: color-mix(in srgb, var(--text) 62%, transparent); }
 /* Галочка как от руки: крупная, выходит за верхний край квадратика */
-.ck-tick { position: absolute; left: 1px; top: -7px; width: 24px; height: 24px; overflow: visible; }
-.ck-tick path { stroke-dasharray: 30; stroke-dashoffset: 0; animation: ck-draw .35s ease-out both; }
+.ck-tick { position: absolute; left: -3px; top: -6px; width: 24px; height: 24px; overflow: visible; }
+.ck-tick path { stroke-dasharray: 30; stroke-dashoffset: 0; }
+/* Отметка: квадратик пружинит, галочка рисуется как ручкой */
+.ck.pop .ck-box { animation: ck-spring .6s linear both; }
+.ck.pop .ck-tick path { animation: ck-draw .3s cubic-bezier(.33,1,.68,1) .04s both; }
+@keyframes ck-spring { 0% { transform: scale(.85); } 18% { transform: scale(1.06); } 36% { transform: scale(.97); } 55% { transform: scale(1.015); } 75% { transform: scale(.995); } 100% { transform: scale(1); } }
 @keyframes ck-draw { from { stroke-dashoffset: 30; } }
-@media (prefers-reduced-motion: reduce) { .ck-tick path { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ck.pop .ck-tick path, .ck.pop .ck-box { animation: none; } }
 .ck.done .ck-box { background: transparent; border-color: var(--muted3); }
 .ck:not(:disabled):active .ck-box { transform: scale(.88); }
 .ck-tx { min-width: 0; overflow-wrap: anywhere; transition: color .2s ease; }
