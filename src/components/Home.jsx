@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
+import Recorder from './Recorder.jsx';
 import { cached, remember } from '../lib/cache.js';
 import { isStale } from '../lib/time.js';
 import { tempoAdvice, fitTag, WEIGHTS } from '../lib/tempo.js';
@@ -117,6 +118,8 @@ export function StartSheet({ onStart, onClose }) {
 
   // Несколько задач: одно поле; когда начинаешь писать, ниже появляется призрачная строка «+ Ещё задача» с бликом.
   const [rows, setRows] = useState(['']);
+  const [shots, setShots] = useState([]); // фото «До» у каждого пункта (по желанию)
+  const [shooting, setShooting] = useState(-1); // у какого пункта сейчас открыта камера
   const [multi, setMulti] = useState(false);
   const markers = useMarkers();
   const inputs = useRef([]);
@@ -126,32 +129,41 @@ export function StartSheet({ onStart, onClose }) {
   const filled = rows.map((r) => r.trim()).filter(Boolean);
   const setRow = (i, v) => setRows((rs) => rs.map((r, j) => (j === i ? v : r)));
   const addRow = () => { focusNext.current = rows.length; setRows((rs) => [...rs, '']); };
-  const dropRow = (i) => setRows((rs) => (rs.length > 1 ? rs.filter((_, j) => j !== i) : rs));
+  const dropRow = (i) => { if (rows.length < 2) return; setRows((rs) => rs.filter((_, j) => j !== i)); setShots((ss) => ss.filter((_, j) => j !== i)); };
+  const setShot = (i, v) => setShots((ss) => { const n = [...ss]; n[i] = v; return n; });
   const showGhost = multi && rows.length < MAX_ITEMS && rows[rows.length - 1].trim() !== '';
-  // camera = true: сначала фото «До» (кнопка камеры в поле), иначе задача стартует сразу
-  const go = (camera = false) => {
+  // «Начать»: задача стартует сразу; снятые у пунктов фото «До» едут вместе с ней
+  const go = () => {
     if (!filled.length) return;
-    if (filled.length === 1) return onStart({ title: filled[0], camera });
+    const idx = rows.map((r, i) => (r.trim() ? i : -1)).filter((i) => i >= 0);
+    const shotOf = (i) => shots[i] || null;
+    if (filled.length === 1) return onStart({ title: filled[0], shot: shotOf(idx[0]) });
     const title = filled.join(', ').slice(0, 140);
-    onStart({ title, items: filled.map((t) => ({ t: t.slice(0, 140), done: false })), camera });
+    onStart({ title, items: filled.map((t) => ({ t: t.slice(0, 140), done: false })), itemShots: idx.map(shotOf) });
   };
   const typed = useTyping(START_HINTS);
   return (
     <div className="start-screen" role="dialog" aria-modal="true" aria-labelledby="start-title">
+      {shooting >= 0 && (
+        <div className="shot-layer">
+          <Recorder mode="shot" onDone={(c) => { setShot(shooting, c); setShooting(-1); }} onClose={() => setShooting(-1)} />
+        </div>
+      )}
       <div className="start-inner">
         <div id="start-title" className="start-title">Что будем делать сегодня?</div>
-        <div className="body muted">Ничто так не ворует энергию, как задача, которая давно откладывается. Давай сделаем ее сегодня и вдохновим других любителей откладывать!</div>
+        <div className="body muted">Сфоткай, как было до, а после покажешь результат</div>
         <div className="start-rows mt8">
           {rows.map((r, i) => (
-            <div key={i} className={'start-field' + (multi ? ' has-mk' : '') + (i === 0 && r.trim() ? ' has-cam' : '')}>
+            <div key={i} className={'start-field' + (multi ? ' has-mk' : '') + (r.trim() ? ' has-cam' : '')}>
               {multi && <span className="start-mk" aria-hidden="true">{marker(i, markers)}</span>}
               <input ref={(el) => { inputs.current[i] = el; }} className="input start-input" autoComplete="off" value={r} maxLength={140}
                 onChange={(e) => setRow(i, e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') go(); if (e.key === 'Backspace' && !r && i > 0) { e.preventDefault(); focusNext.current = i - 1; dropRow(i); } }}
                 aria-label={rows.length > 1 ? 'Задача ' + marker(i, markers) : 'Название задачи'} />
               {i === 0 && !r && <span className="start-ph" aria-hidden="true">{typed}<span className="start-caret" /></span>}
-              {i === 0 && r.trim() && (
-                <button type="button" className="start-cam" onClick={() => go(true)} aria-label="Начать с фото «До»">
+              {r.trim() && (
+                <button type="button" className={'start-cam' + (shots[i] ? ' has-shot' : '')} onClick={() => setShooting(i)} aria-label={shots[i] ? 'Переснять фото «До»' : 'Фото «До»'}>
+                  {shots[i] && (shots[i].type.startsWith('image/') ? <img src={shots[i].url} alt="" /> : <video src={shots[i].url + '#t=0.1'} muted playsInline preload="metadata" />)}
                   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8.5A2 2 0 0 1 6 6.5h1.6l1.3-2h6.2l1.3 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><circle cx="12" cy="12.5" r="3.4" /></svg>
                 </button>
               )}
@@ -167,7 +179,7 @@ export function StartSheet({ onStart, onClose }) {
         </div>
         <div className="start-actions">
           <button className="btn btn-ghost big start-close start-pill" onClick={onClose} aria-label="Закрыть"><IClose size={20} /></button>
-          <button className="btn btn-accent big start-pill" disabled={!filled.length} onClick={() => go(false)} aria-label="Начать">
+          <button className="btn btn-accent big start-pill" disabled={!filled.length} onClick={go} aria-label="Начать">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.5 6.5l5.5 5.5-5.5 5.5" /></svg>
           </button>
         </div>

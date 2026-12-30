@@ -73,8 +73,17 @@ function supabaseApi() {
       return { live: people, doneToday: done.count || 0, recent };
     },
 
-    async createTask({ title, weight, visibility, video, sec, inspiredBy, items }) {
+    async createTask({ title, weight, visibility, video, sec, inspiredBy, items, itemShots }) {
       const id = await uid();
+      // фото «До» у пунктов списка: кладём в хранилище и запоминаем путь в пункте (поле p)
+      if (items && itemShots) {
+        items = await Promise.all(items.map(async (it, i) => {
+          const v = itemShots[i]; if (!v) return it;
+          const pth = `${id}/${crypto.randomUUID()}-item${v.gallery ? '-g' : ''}.${v.ext}`;
+          check(await sb.storage.from('videos').upload(pth, v.blob, { contentType: v.type }));
+          return { ...it, p: pth };
+        }));
+      }
       // фото «До» по желанию: без него задача стартует сразу
       let path = null;
       if (video) {
@@ -108,7 +117,7 @@ function supabaseApi() {
       check(await sb.from('tasks').update({ paused_at: paused ? new Date().toISOString() : null }).eq('id', taskId));
     },
     async deleteTask(task) {
-      const paths = [task.start_video_path, task.proof_video_path].filter(Boolean);
+      const paths = [task.start_video_path, task.proof_video_path, ...(task.items || []).map((it) => it.p)].filter(Boolean);
       if (paths.length) await sb.storage.from('videos').remove(paths);
       check(await sb.from('tasks').delete().eq('id', task.id));
     },
@@ -245,8 +254,16 @@ function demoApi() {
       };
     },
 
-    async createTask({ title, weight, visibility, video, sec, inspiredBy, items }) {
+    async createTask({ title, weight, visibility, video, sec, inspiredBy, items, itemShots }) {
       const id = 't' + Date.now();
+      if (items && itemShots) {
+        items = await Promise.all(items.map(async (it, i) => {
+          const v = itemShots[i]; if (!v) return it;
+          const pth = `${ME}/${id}-item${i}${v.gallery ? '-g' : ''}.${v.ext}`;
+          await idbPut(pth, v.blob);
+          return { ...it, p: pth };
+        }));
+      }
       const path = video ? `${ME}/${id}-start${video.gallery ? '-g' : ''}.${video.ext}` : null;
       if (video) await idbPut(path, video.blob);
       const t = { id, user_id: ME, title, weight, visibility, start_video_path: path, start_video_sec: video ? sec : null, started_at: new Date().toISOString(), done_at: null, inspired_by: inspiredBy || null, items: items || null };

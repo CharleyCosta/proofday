@@ -123,11 +123,12 @@ export default function App() {
   if (!me) return <Onboarding onSaved={setMe} onSignOut={() => api.signOut()} />;
 
   // Новая задача: камера сразу включается под заставкой (как при входе: один круг огонька, 1,4 с) и заставка плавно исчезает.
-  // Задача с названием стартует сразу, без камеры. Камера — только если нажали её в поле (или «Тоже начну» без названия).
+  // Задача с названием стартует сразу. Фото «До» снимают кнопкой камеры у пункта (по желанию); «Тоже начну» без названия — через камеру.
   const startTask = async (preset) => {
     if (preset?.title && !preset.camera) {
       try {
-        await api.createTask({ title: preset.title.trim() || 'Задача без названия', weight: preset.weight || 'medium', visibility: 'public', video: null, inspiredBy: preset.inspiredBy, items: preset.items });
+        const v = preset.shot ? { blob: preset.shot.blob, type: preset.shot.type, ext: preset.shot.ext, gallery: preset.shot.gallery } : null;
+        await api.createTask({ title: preset.title.trim() || 'Задача без названия', weight: preset.weight || 'medium', visibility: 'public', video: v, sec: preset.shot?.sec, inspiredBy: preset.inspiredBy, items: preset.items, itemShots: preset.itemShots });
         if (preset.backlogId) api.removeBacklog(preset.backlogId).catch(() => {});
         tab('home');
         setReloadKey((k) => k + 1);

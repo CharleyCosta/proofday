@@ -185,6 +185,7 @@ function Checklist({ task, canEdit }) {
           <button type="button" key={i} className={'ck' + (it.done ? ' done' : '') + (pop && pop.startsWith(i + ':') ? ' pop' : '')} onClick={() => toggle(i)} disabled={!canEdit} aria-pressed={it.done}>
             <span className="ck-box">{it.done && <svg className="ck-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 13.5l5 5L22 3" /></svg>}</span>
             <span className="ck-tx">{it.t}</span>
+            {it.p && <span className="ck-thumb"><Preview path={it.p} /></span>}
           </button>
         ))}
       </div>

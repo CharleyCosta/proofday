@@ -7,7 +7,7 @@ import { ProofSheet, DoneAnim } from './ProofSheet.jsx';
 import PublishOrb from './PublishOrb.jsx';
 import { isPhoto } from '../lib/camera.js';
 
-// mode: 'start' — новая задача; 'proof' — пруф для задачи task.
+// mode: 'start' — новая задача; 'proof' — пруф для задачи task; 'shot' — только снять фото «До» для пункта и вернуть его.
 const MEDIA_KEY = 'pd-media';
 // Строка сверху в камере (вместо прежних цитат) — формулировка владельца.
 const CAM_LINE = 'Регулярность как мышца — главное не перетренировать.';
@@ -103,7 +103,7 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
     return () => { cancelled = true; setCamReady(false); stopDraw(); streamRef.current?.getTracks().forEach((t) => t.stop()); };
   }, [facing, sheet]);
 
-  useEffect(() => () => clipUrl && URL.revokeObjectURL(clipUrl), [clipUrl]);
+  useEffect(() => () => mode !== 'shot' && clipUrl && URL.revokeObjectURL(clipUrl), [clipUrl]);
 
   const start = () => {
     setSec(0); setError('');
@@ -201,7 +201,7 @@ export default function Recorder({ mode, task, preset, onDone, onClose }) {
           {phase === 'confirm' && (
             <div className="cf-confirm">
               <button className="cf-big" onClick={retake} aria-label="Переснять"><IClose size={26} /></button>
-              <button className="cf-big ok" onClick={() => setPhase(proof ? 'sheet' : 'review')} aria-label="Оставить"><ICheck size={28} sw={2.4} /></button>
+              <button className="cf-big ok" onClick={() => (mode === 'shot' ? onDone({ blob: clip.blob, type: clip.type, ext: clip.ext, gallery: clip.gallery, sec: clip.sec, url: clipUrl }) : setPhase(proof ? 'sheet' : 'review'))} aria-label="Оставить"><ICheck size={28} sw={2.4} /></button>
             </div>
           )}
           {camOn && (
