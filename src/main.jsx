@@ -19,9 +19,6 @@ if (standalone) {
     const full = portrait ? window.screen.height : window.screen.width;
     const root = document.documentElement.style;
     if (full - window.innerHeight > 20) root.setProperty('--app-h', full + 'px'); else root.removeProperty('--app-h');
-    // временно: размеры для проверки на iPhone (видно только в ярлыке, внизу мелким шрифтом)
-    let d = document.getElementById('dbg-h'); if (!d) { d = document.createElement('div'); d.id = 'dbg-h'; d.style.cssText = 'position:fixed;left:6px;top:50%;z-index:999;font:10px monospace;color:#9f9;pointer-events:none'; document.body.appendChild(d); }
-    d.textContent = 'scr ' + window.screen.height + ' win ' + window.innerHeight + ' doc ' + document.documentElement.clientHeight + ' app ' + Math.round(document.querySelector('.app')?.getBoundingClientRect().height || 0);
   };
   fit(); setTimeout(fit, 1500);
   window.addEventListener('resize', fit);
