@@ -883,6 +883,6 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
   /* ЗАКРЕПЛЕНО, не трогать: страница в ярлыке на всю высоту экрана (см. main.jsx) */
   html, body, #root { height: var(--app-h, 100%); }
   /* положение нижнего меню: меняем только --nav-bottom (отступ от нижнего края экрана) */
-  :root { --nav-bottom: 16px; }
+  :root { --nav-bottom: 18px; }
   .nav { margin-top: calc(-76px - var(--nav-bottom)); padding-bottom: var(--nav-bottom); }
 }
