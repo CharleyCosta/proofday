@@ -47,7 +47,7 @@ button:disabled { cursor: default; opacity: 0.6; }
 .divider-top { border-top: 1px solid var(--divider); }
 
 /* шапка и навигация */
-.top { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 0; padding-top: max(12px, calc(env(safe-area-inset-top) + 8px)); } /* +8px: ниже полосы, которую iPhone затемняет под часами */
+.top { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px 0; padding-top: max(12px, env(safe-area-inset-top)); }
 .logo { font-size: 20px; font-weight: 600; letter-spacing: -0.5px; }
 .logo span { color: var(--accent); }
 .logo.big { font-size: 30px; }
