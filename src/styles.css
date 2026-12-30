@@ -906,3 +906,5 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .pa-lab { font-size: 15px; font-weight: 500; color: var(--text); }
 .pa-skip { margin-top: 14px; background: none; border: none; padding: 10px 18px; font-size: 14px; color: var(--muted2); }
 .pa-skip:disabled, .pa-cam:disabled { opacity: .5; }
+
+.pa-vis { margin-top: 22px; text-align: left; display: flex; flex-direction: column; gap: 10px; }

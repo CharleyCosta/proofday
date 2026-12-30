@@ -24,6 +24,7 @@ export default function App() {
   const [recorder, setRecorder] = useState(null);
   const [proofAsk, setProofAsk] = useState(null); // «Добавим пруф?» на «Завершить»
   const [proofBusy, setProofBusy] = useState(false);
+  const [proofVis, setProofVis] = useState('public'); // «Кто увидит?» в окне пруфа — действует и для «Без фото»
   const [startPick, setStartPick] = useState(false); // «+» внизу — то же окно, что «Начать своё»
   const [launch, setLaunch] = useState(0);
   useEffect(() => { if (!launch) return; const t = setTimeout(() => setLaunch(0), 1600); return () => clearTimeout(t); }, [launch]); // заставка перед камерой
@@ -136,11 +137,17 @@ export default function App() {
     setRecorder({ mode: 'start', preset }); setLaunch(Date.now());
   };
   // «Завершить» → окно «Добавим пруф?»: камера или «Без фото»
-  const finishTask = (task) => setProofAsk(task);
-  const proofPhoto = () => { const t = proofAsk; setProofAsk(null); setRecorder({ mode: 'proof', task: t }); };
+  const finishTask = (task) => { setProofVis(task.visibility || 'public'); setProofAsk(task); };
+  const saveVis = async (t) => { if (proofVis !== (t.visibility || 'public')) { await api.setVisibility(t.id, proofVis); t = { ...t, visibility: proofVis }; } return t; };
+  const proofPhoto = async () => {
+    setProofBusy(true);
+    try { const t = await saveVis(proofAsk); setProofAsk(null); setRecorder({ mode: 'proof', task: t }); }
+    catch (e) { flash('Не получилось: ' + e.message); }
+    finally { setProofBusy(false); }
+  };
   const proofSkip = async () => {
     const t = proofAsk; setProofBusy(true);
-    try { await api.completeTask(t.id, { video: null, sec: null, feel: null, feel_note: null }); setProofAsk(null); flash('Галочка поставлена ✓'); setReloadKey((k) => k + 1); }
+    try { await saveVis(t); await api.completeTask(t.id, { video: null, sec: null, feel: null, feel_note: null }); setProofAsk(null); flash('Галочка поставлена ✓'); setReloadKey((k) => k + 1); }
     catch (e) { flash('Не получилось: ' + e.message); }
     finally { setProofBusy(false); }
   };
@@ -195,7 +202,7 @@ export default function App() {
           </nav>
         </div>
       )}
-      {proofAsk && !recorder && <ProofAsk onPhoto={proofPhoto} onSkip={proofSkip} onClose={() => !proofBusy && setProofAsk(null)} busy={proofBusy} />}
+      {proofAsk && !recorder && <ProofAsk visibility={proofVis} setVisibility={setProofVis} onPhoto={proofPhoto} onSkip={proofSkip} onClose={() => !proofBusy && setProofAsk(null)} busy={proofBusy} />}
       {startPick && !recorder && <StartSheet onStart={(t) => { setStartPick(false); startTask(t); }} onClose={() => setStartPick(false)} />}
       {launch > 0 && recorder && <AuthLoader key={launch} label="Включаем камеру" className="launch" />}
       {toast && <div className="toast">{toast}</div>}

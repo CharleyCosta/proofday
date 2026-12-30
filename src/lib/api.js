@@ -101,6 +101,9 @@ function supabaseApi() {
       }
       return check(await sb.from('tasks').update({ proof_video_path: path, proof_video_sec: video ? sec : null, feel, feel_note, done_at: new Date().toISOString() }).eq('id', taskId).select(TASK_SELECT).single());
     },
+    async setVisibility(taskId, visibility) {
+      check(await sb.from('tasks').update({ visibility }).eq('id', taskId));
+    },
     async setPaused(taskId, paused) {
       check(await sb.from('tasks').update({ paused_at: paused ? new Date().toISOString() : null }).eq('id', taskId));
     },
@@ -259,6 +262,7 @@ function demoApi() {
       Object.assign(t, { proof_video_path: path, proof_video_sec: video ? sec : null, feel, feel_note, done_at: new Date().toISOString() });
       save(); return full(t);
     },
+    async setVisibility(taskId, visibility) { const t = db.tasks.find((x) => x.id === taskId); if (t) { t.visibility = visibility; save(); } },
     async setPaused(taskId, paused) { const t = db.tasks.find((x) => x.id === taskId); if (t) { t.paused_at = paused ? new Date().toISOString() : null; save(); } },
     async deleteTask(task) { db.tasks = db.tasks.filter((t) => t.id !== task.id); save(); },
     async videoUrl(path) {
