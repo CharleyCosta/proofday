@@ -880,4 +880,6 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
   .start-screen { padding-top: calc(24px + env(safe-area-inset-top) + 36px); }
   .cf-top { top: calc(12px + env(safe-area-inset-top) + 36px); }
   .cf-quote { top: calc(68px + env(safe-area-inset-top) + 36px); }
+  /* нижнее меню ближе к полоске «Домой» */
+  .nav { margin-top: calc(-76px - max(8px, calc(env(safe-area-inset-bottom) - 14px))); padding-bottom: max(8px, calc(env(safe-area-inset-bottom) - 14px)); }
 }
