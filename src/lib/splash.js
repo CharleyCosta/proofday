@@ -1,6 +1,6 @@
-// Заставка при открытии ярлыка (разметка и стили в index.html): держится ~1.8 с,
+// Заставка при открытии ярлыка (разметка и стили в index.html): держится ~2.8 с,
 // потом капсула перелетает на плашку выбранной вкладки в нижнем меню, а заставка растворяется в ленту.
-const MIN_MS = 1800;
+const MIN_MS = 2800;
 export function runSplash() {
   const sp = document.getElementById('splash');
   if (!sp || getComputedStyle(sp).display === 'none') { if (sp) sp.remove(); return; }
