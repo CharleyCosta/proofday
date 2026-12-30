@@ -66,7 +66,7 @@ button:disabled { cursor: default; opacity: 0.6; }
 .nav button { position: relative; z-index: 1; height: 56px; background: none; border: none; color: var(--muted2); display: flex; align-items: center; justify-content: center; border-radius: 22px; }
 .nav button > svg, .nav .nav-ic { transition: color .3s ease, transform .45s cubic-bezier(.34,1.56,.64,1), filter .3s ease; }
 .nav button.on { color: var(--text); }
-.nav button.on > svg, .nav button.on .nav-ic { transform: scale(1.1); filter: drop-shadow(0 0 6px rgba(255,255,255,0.35)); }
+.nav button.on > svg, .nav button.on .nav-ic { transform: scale(1.1); }
 .nav .nav-plus { width: 52px; height: 44px; margin: 0 auto; border-radius: 14px; background: var(--accent); color: var(--onAccent); transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
 .nav .nav-plus:active { transform: scale(.88); transition-duration: .08s; }
 /* линза: перетекает к вкладке и пружинит */
@@ -75,7 +75,7 @@ button:disabled { cursor: default; opacity: 0.6; }
 .nav-lens { position: absolute; top: 0; left: 50%; margin-left: -31px; height: 50px; width: 62px; border-radius: 25px; will-change: transform;
   background: linear-gradient(180deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03)); border: 1px solid rgba(255,255,255,0.1);
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -6px 14px rgba(255,255,255,0.03), 0 6px 16px rgba(0,0,0,0.18);
-  transition: opacity .25s ease; }
+  transition: opacity .25s ease; opacity: .35; }
 .nav-lens.off { opacity: 0; }
 .nav-lens.sq-a { animation: lens-sq-a .55s ease-out; }
 .nav-lens.sq-b { animation: lens-sq-b .55s ease-out; }
