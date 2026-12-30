@@ -75,9 +75,13 @@ function supabaseApi() {
 
     async createTask({ title, weight, visibility, video, sec, inspiredBy, items }) {
       const id = await uid();
-      const path = `${id}/${crypto.randomUUID()}-start${video.gallery ? '-g' : ''}.${video.ext}`;
-      check(await sb.storage.from('videos').upload(path, video.blob, { contentType: video.type }));
-      return check(await sb.from('tasks').insert({ user_id: id, title, weight, visibility, start_video_path: path, start_video_sec: sec, ...(inspiredBy && inspiredBy !== id ? { inspired_by: inspiredBy } : {}), ...(items ? { items } : {}) }).select(TASK_SELECT).single());
+      // фото «До» по желанию: без него задача стартует сразу
+      let path = null;
+      if (video) {
+        path = `${id}/${crypto.randomUUID()}-start${video.gallery ? '-g' : ''}.${video.ext}`;
+        check(await sb.storage.from('videos').upload(path, video.blob, { contentType: video.type }));
+      }
+      return check(await sb.from('tasks').insert({ user_id: id, title, weight, visibility, start_video_path: path, start_video_sec: video ? sec : null, ...(inspiredBy && inspiredBy !== id ? { inspired_by: inspiredBy } : {}), ...(items ? { items } : {}) }).select(TASK_SELECT).single());
     },
     // Несколько задач в одном посте: работает, только когда в базе есть колонка items.
     supportsItems() {
@@ -89,9 +93,13 @@ function supabaseApi() {
     },
     async completeTask(taskId, { video, sec, feel, feel_note }) {
       const id = await uid();
-      const path = `${id}/${crypto.randomUUID()}-proof${video.gallery ? '-g' : ''}.${video.ext}`;
-      check(await sb.storage.from('videos').upload(path, video.blob, { contentType: video.type }));
-      return check(await sb.from('tasks').update({ proof_video_path: path, proof_video_sec: sec, feel, feel_note, done_at: new Date().toISOString() }).eq('id', taskId).select(TASK_SELECT).single());
+      // «Без фото»: задача завершается без пруфа (без печати и без рейтинга)
+      let path = null;
+      if (video) {
+        path = `${id}/${crypto.randomUUID()}-proof${video.gallery ? '-g' : ''}.${video.ext}`;
+        check(await sb.storage.from('videos').upload(path, video.blob, { contentType: video.type }));
+      }
+      return check(await sb.from('tasks').update({ proof_video_path: path, proof_video_sec: video ? sec : null, feel, feel_note, done_at: new Date().toISOString() }).eq('id', taskId).select(TASK_SELECT).single());
     },
     async setPaused(taskId, paused) {
       check(await sb.from('tasks').update({ paused_at: paused ? new Date().toISOString() : null }).eq('id', taskId));
@@ -236,9 +244,9 @@ function demoApi() {
 
     async createTask({ title, weight, visibility, video, sec, inspiredBy, items }) {
       const id = 't' + Date.now();
-      const path = `${ME}/${id}-start${video.gallery ? '-g' : ''}.${video.ext}`;
-      await idbPut(path, video.blob);
-      const t = { id, user_id: ME, title, weight, visibility, start_video_path: path, start_video_sec: sec, started_at: new Date().toISOString(), done_at: null, inspired_by: inspiredBy || null, items: items || null };
+      const path = video ? `${ME}/${id}-start${video.gallery ? '-g' : ''}.${video.ext}` : null;
+      if (video) await idbPut(path, video.blob);
+      const t = { id, user_id: ME, title, weight, visibility, start_video_path: path, start_video_sec: video ? sec : null, started_at: new Date().toISOString(), done_at: null, inspired_by: inspiredBy || null, items: items || null };
       db.tasks.push(t); save(); return full(t);
     },
     supportsItems() { return Promise.resolve(true); },
@@ -246,9 +254,9 @@ function demoApi() {
     async completeTask(taskId, { video, sec, feel, feel_note }) {
       const t = db.tasks.find((x) => x.id === taskId);
       if (!t || t.done_at) throw new Error('Задача уже завершена');
-      const path = `${ME}/${taskId}-proof${video.gallery ? '-g' : ''}.${video.ext}`;
-      await idbPut(path, video.blob);
-      Object.assign(t, { proof_video_path: path, proof_video_sec: sec, feel, feel_note, done_at: new Date().toISOString() });
+      const path = video ? `${ME}/${taskId}-proof${video.gallery ? '-g' : ''}.${video.ext}` : null;
+      if (video) await idbPut(path, video.blob);
+      Object.assign(t, { proof_video_path: path, proof_video_sec: video ? sec : null, feel, feel_note, done_at: new Date().toISOString() });
       save(); return full(t);
     },
     async setPaused(taskId, paused) { const t = db.tasks.find((x) => x.id === taskId); if (t) { t.paused_at = paused ? new Date().toISOString() : null; save(); } },

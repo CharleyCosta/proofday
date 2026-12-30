@@ -128,11 +128,12 @@ export function StartSheet({ onStart, onClose }) {
   const addRow = () => { focusNext.current = rows.length; setRows((rs) => [...rs, '']); };
   const dropRow = (i) => setRows((rs) => (rs.length > 1 ? rs.filter((_, j) => j !== i) : rs));
   const showGhost = multi && rows.length < MAX_ITEMS && rows[rows.length - 1].trim() !== '';
-  const go = () => {
+  // camera = true: сначала фото «До» (кнопка камеры в поле), иначе задача стартует сразу
+  const go = (camera = false) => {
     if (!filled.length) return;
-    if (filled.length === 1) return onStart({ title: filled[0] });
+    if (filled.length === 1) return onStart({ title: filled[0], camera });
     const title = filled.join(', ').slice(0, 140);
-    onStart({ title, items: filled.map((t) => ({ t: t.slice(0, 140), done: false })) });
+    onStart({ title, items: filled.map((t) => ({ t: t.slice(0, 140), done: false })), camera });
   };
   const typed = useTyping(START_HINTS);
   return (
@@ -142,13 +143,18 @@ export function StartSheet({ onStart, onClose }) {
         <div className="body muted">Ничто так не ворует энергию, как задача, которая давно откладывается. Давай сделаем ее сегодня и вдохновим других любителей откладывать!</div>
         <div className="start-rows mt8">
           {rows.map((r, i) => (
-            <div key={i} className={'start-field' + (multi ? ' has-mk' : '')}>
+            <div key={i} className={'start-field' + (multi ? ' has-mk' : '') + (i === 0 && r.trim() ? ' has-cam' : '')}>
               {multi && <span className="start-mk" aria-hidden="true">{marker(i, markers)}</span>}
               <input ref={(el) => { inputs.current[i] = el; }} className="input start-input" autoComplete="off" value={r} maxLength={140}
                 onChange={(e) => setRow(i, e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') go(); if (e.key === 'Backspace' && !r && i > 0) { e.preventDefault(); focusNext.current = i - 1; dropRow(i); } }}
                 aria-label={rows.length > 1 ? 'Задача ' + marker(i, markers) : 'Название задачи'} />
               {i === 0 && !r && <span className="start-ph" aria-hidden="true">{typed}<span className="start-caret" /></span>}
+              {i === 0 && r.trim() && (
+                <button type="button" className="start-cam" onClick={() => go(true)} aria-label="Начать с фото «До»">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8.5A2 2 0 0 1 6 6.5h1.6l1.3-2h6.2l1.3 2H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><circle cx="12" cy="12.5" r="3.4" /></svg>
+                </button>
+              )}
             </div>
           ))}
           {showGhost && (
@@ -161,7 +167,7 @@ export function StartSheet({ onStart, onClose }) {
         </div>
         <div className="start-actions">
           <button className="btn btn-ghost big start-close start-pill" onClick={onClose} aria-label="Закрыть"><IClose size={20} /></button>
-          <button className="btn btn-accent big start-pill" disabled={!filled.length} onClick={go} aria-label="Начать">
+          <button className="btn btn-accent big start-pill" disabled={!filled.length} onClick={() => go(false)} aria-label="Начать">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.5 6.5l5.5 5.5-5.5 5.5" /></svg>
           </button>
         </div>

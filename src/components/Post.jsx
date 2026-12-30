@@ -273,14 +273,20 @@ export default function Post({ task, me, onOpenProfile, onReact, onStartOwn, onF
 
       <div className="post-body">
         {task.items?.length > 1 ? <Checklist task={task} canEdit={mine && !done} /> : <div className="post-title grow">{task.title}</div>}
-        {done
+        {done && task.start_video_path && task.proof_video_path
           ? <button className="stack" onClick={() => setBoth(true)} aria-label="Смотреть «До» и «После»">
               <span className="shot back"><Preview path={task.proof_video_path} /></span>
               <span className="shot front"><Preview path={task.start_video_path} /><span className="shot-tag">До</span><GalleryTag path={isGallery(task.start_video_path) ? task.start_video_path : task.proof_video_path} className="gal-tag mini" /></span>
             </button>
-          : <button className="shot" onClick={() => setVideo({ path: task.start_video_path, label: before })} aria-label="Смотреть «До»">
+          : done && task.proof_video_path
+          ? <button className="shot" onClick={() => setVideo({ path: task.proof_video_path, label: 'После · ' + hm(new Date(task.done_at)) })} aria-label="Смотреть «После»">
+              <Preview path={task.proof_video_path} /><span className="shot-tag">После</span><GalleryTag path={task.proof_video_path} className="gal-tag mini" />
+            </button>
+          : task.start_video_path
+          ? <button className="shot" onClick={() => setVideo({ path: task.start_video_path, label: before })} aria-label="Смотреть «До»">
               <Preview path={task.start_video_path} /><span className="shot-tag">До</span><GalleryTag path={task.start_video_path} className="gal-tag mini" />
-            </button>}
+            </button>
+          : null}
       </div>
 
       {chips}

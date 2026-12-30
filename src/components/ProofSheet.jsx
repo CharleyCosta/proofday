@@ -21,7 +21,9 @@ export function ProofSheet({ task, clip, clipUrl, note, setNote, saving, error, 
         <div className="proof-pair">
           <div>
             <div className="ba-label">До</div>
-            <div className="proof-photo" ref={beforeRef}><Media url={before} photo={isPhoto(task.start_video_path)} />{isGallery(task.start_video_path) && <span className="gal-tag">Из галереи</span>}</div>
+            {task.start_video_path
+              ? <div className="proof-photo" ref={beforeRef}><Media url={before} photo={isPhoto(task.start_video_path)} />{isGallery(task.start_video_path) && <span className="gal-tag">Из галереи</span>}</div>
+              : <div className="proof-photo empty" ref={beforeRef}>Без фото</div>}
           </div>
           <div>
             <div className="ba-label">После</div>

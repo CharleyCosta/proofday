@@ -30,7 +30,7 @@ function stats(tasks) {
   const m1 = done.filter((t) => inMonth(t, m, y)).length;
   const pm = m === 0 ? 11 : m - 1, py = m === 0 ? y - 1 : y;
   const m0 = done.filter((t) => inMonth(t, pm, py)).length;
-  return { streak, total: done.length, rate, heat, m1, m0 };
+  return { streak, total: done.filter((t) => t.proof_video_path).length, rate, heat, m1, m0 }; // «с пруфом» — только завершённые с фото
 }
 
 // Задачи по дням, свежие сверху
