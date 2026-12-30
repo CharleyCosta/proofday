@@ -11,18 +11,22 @@ if (window.matchMedia('(pointer: coarse)').matches) {
   document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 }
 
-// Ярлык iPhone: iOS считает высоту страницы короче экрана (внизу оставалась пустая полоса), поэтому растягиваем приложение на весь экран
+// Ярлык iPhone: iOS отдаёт странице высоту короче экрана (внизу была пустая полоса),
+// поэтому в ярлыке приложение всегда растянуто на полную высоту экрана.
+// ЗАКРЕПЛЕНО, не трогать: положение нижнего меню меняется только переменной --nav-bottom в styles.css.
 const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 if (standalone) {
   const fit = () => {
-    const portrait = window.innerHeight >= window.innerWidth;
-    const full = portrait ? window.screen.height : window.screen.width;
-    const root = document.documentElement.style;
-    if (full - window.innerHeight > 20) root.setProperty('--app-h', full + 'px'); else root.removeProperty('--app-h');
+    const portrait = window.matchMedia('(orientation: portrait)').matches;
+    const full = Math.max(portrait ? window.screen.height : window.screen.width, window.innerHeight);
+    document.documentElement.style.setProperty('--app-h', full + 'px');
   };
-  fit(); setTimeout(fit, 1500);
+  fit();
+  [300, 1000, 2500].forEach((t) => setTimeout(fit, t));
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', () => setTimeout(fit, 300));
+  window.addEventListener('pageshow', fit);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) fit(); });
 }
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
