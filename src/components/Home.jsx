@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api.js';
 import { cached, remember } from '../lib/cache.js';
-import { isStale, plural } from '../lib/time.js';
+import { isStale } from '../lib/time.js';
 import { tempoAdvice, fitTag, WEIGHTS } from '../lib/tempo.js';
 import { IClose, GlassLoader } from './Icons.jsx';
 import Post from './Post.jsx';
@@ -207,62 +207,10 @@ function NowSheet({ onStart, onClose }) {
   );
 }
 
-// Виджет «Сейчас в деле»: стеклянная плитка с реальным числом людей в процессе
-// и карусель реальных последних выполнений (строки едут вверх, верхняя гаснет). Никакой имитации.
-const ROW_H = 26;
-function Pulse({ pulse }) {
-  const recent = pulse?.recent || [];
-  const live = pulse ? pulse.live || 0 : null;
-  const list = [...recent].reverse(); // старые сверху, самое свежее снизу
-  const n = list.length;
-  const cycle = n > 3;
-  const newestId = recent[0]?.id;
-  const [off, setOff] = useState(0);
-  const [moving, setMoving] = useState(false);
-  useEffect(() => { setOff(Math.max(0, n - 3)); setMoving(false); }, [newestId, n]);
-  useEffect(() => {
-    if (!cycle || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return undefined;
-    const t = setInterval(() => setMoving(true), 3200);
-    return () => clearInterval(t);
-  }, [cycle]);
-  useEffect(() => {
-    if (!moving) return undefined;
-    const t = setTimeout(() => { setMoving(false); setOff((x) => (x + 1) % Math.max(1, n)); }, 600);
-    return () => clearTimeout(t);
-  }, [moving, n]);
-  const rows = cycle ? [0, 1, 2, 3].map((k) => list[(off + k) % n]) : list;
-  const digits = live === null ? 1 : String(live).length;
-  return (
-    <section className="pk" aria-label="Сейчас в деле">
-      <div className="pk-tile">
-        <div className={'pk-num' + (digits >= 5 ? ' d5' : digits === 4 ? ' d4' : '')}>{live === null ? '…' : live.toLocaleString('ru-RU')}</div>
-        <div className="pk-unit">{plural(live || 0, ['человек', 'человека', 'человек'])}<br />в деле сейчас</div>
-      </div>
-      <div className="pk-side">
-        <div className="pk-k">Только что</div>
-        {n === 0 ? <div className="pk-empty">{pulse ? 'Пока никто не закрыл задачу' : ''}</div> : (
-          <div className="pk-car">
-            <div className={'pk-list' + (moving ? ' moving' : '')}>
-              {rows.map((r, k) => (
-                <div key={(cycle ? off + k : k) + ':' + r.id} className={'pk-row' + (cycle && k === 0 ? ' pk-out' : '') + (cycle && k === 3 ? ' pk-in' : '')}>
-                  <span className="pk-av">{(r.profile?.name || r.profile?.handle || '?').trim().charAt(0).toUpperCase()}</span>
-                  <span className="pk-t"><b>{r.profile?.handle}</b> закрыл(а) «{r.title}»</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
 export default function Home({ me, followingIds, paused, reloadKey, onStart, onFinish, onPick, onOpenProfile, onChanged }) {
   const [tab, setTab] = useState('foryou');
   const [tasks, setTasks] = useState(() => cached('feed:foryou') || null);
-  const [pulse, setPulse] = useState(() => cached('pulse') || null);
   useEffect(() => { if (tasks) remember('feed:' + tab, tasks); }, [tasks]);
-  useEffect(() => { if (pulse) remember('pulse', pulse); }, [pulse]);
   const [error, setError] = useState('');
   const [nowAsk, setNowAsk] = useState(false);
   const [nudgeTick, setNudgeTick] = useState(0);
@@ -296,15 +244,11 @@ export default function Home({ me, followingIds, paused, reloadKey, onStart, onF
   useEffect(() => {
     setError('');
     api.feed({ following: tab === 'following', followingIds }).then(setTasks).catch((e) => setError(e.message));
-    api.pulse().then(setPulse).catch(() => {});
   }, [tab, followingIds, reloadKey]);
   const refresh = useCallback(() => Promise.all([
     api.feed({ following: tab === 'following', followingIds }).then((t) => { setError(''); setTasks(t); }).catch((e) => setError(e.message)),
-    api.pulse().then(setPulse).catch(() => {}),
   ]), [tab, followingIds]);
   const ptr = usePullRefresh(refresh);
-  // «обновляется вживую»: счётчик перечитываем каждые 30 секунд
-  useEffect(() => { const t = setInterval(() => api.pulse().then(setPulse).catch(() => {}), 30000); return () => clearInterval(t); }, []);
 
   const react = (task, kind) => {
     setTasks((ts) => ts.map((t) => t.id === task.id ? { ...t, likes: [...t.likes.filter((l) => l.user_id !== me.id), ...(kind ? [{ user_id: me.id, kind, profile: me }] : [])] } : t));
@@ -313,7 +257,7 @@ export default function Home({ me, followingIds, paused, reloadKey, onStart, onF
   const pause = async (task, on) => {
     const set = (v) => setTasks((ts) => ts.map((t) => t.id === task.id ? { ...t, paused_at: v } : t));
     set(on ? new Date().toISOString() : null);
-    try { await api.setPaused(task.id, on); api.pulse().then(setPulse).catch(() => {}); }
+    try { await api.setPaused(task.id, on); }
     catch { set(task.paused_at || null); window.alert('Не получилось. Пауза пока не включена в базе.'); }
   };
   const visible = (tasks || []).filter((t) => !isStale(t));
@@ -333,7 +277,6 @@ export default function Home({ me, followingIds, paused, reloadKey, onStart, onF
         </div>}
         <div className="pad-x mt14">
           <Hero />
-          <Pulse pulse={pulse} />
         </div>
         <div className="mt14 divider-top">
           {error && <div className="error pad">{error}</div>}
