@@ -900,7 +900,7 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .proof-ask { text-align: center; padding-top: 26px; }
 .pa-title { font-size: 20px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
 .pa-sub { max-width: 290px; margin: 6px auto 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
-.pa-cam { width: 84px; height: 84px; margin: 22px auto 10px; border-radius: 42px; border: none; padding: 0; display: flex; align-items: center; justify-content: center;
+.pa-cam { width: 84px; height: 84px; margin: 22px auto 10px; border-radius: 22px; border: none; padding: 0; display: flex; align-items: center; justify-content: center;
   background: var(--accent); color: var(--onAccent); box-shadow: 0 8px 24px rgba(0,0,0,0.35), 0 0 0 6px var(--glass); transition: transform .2s cubic-bezier(.34,1.56,.64,1); }
 .pa-cam:active { transform: scale(.94); }
 .pa-lab { font-size: 15px; font-weight: 500; color: var(--text); }
