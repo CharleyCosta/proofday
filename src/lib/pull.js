@@ -16,9 +16,11 @@ export function usePullRefresh(onRefresh) {
       if (c) { c.style.transition = anim ? 'transform .45s cubic-bezier(.34,1.3,.55,1)' : 'none'; c.style.transform = v ? `translate3d(0, ${v}px, 0)` : ''; }
       setState((s) => ({ ...s, pull: v }));
     };
+    // touchmove вешаем только когда палец лёг на ленту, прокрученную в самый верх: иначе прокрутка идёт без скриптов и с инерцией
     const start = (e) => {
       if (busyRef.current || el.scrollTop > 0 || e.touches.length !== 1) { y0 = null; return; }
       y0 = e.touches[0].clientY; active = false; pull = 0;
+      el.addEventListener('touchmove', move, { passive: false });
     };
     const move = (e) => {
       if (y0 == null) return;
@@ -30,6 +32,7 @@ export function usePullRefresh(onRefresh) {
       paint(pull);
     };
     const end = async () => {
+      el.removeEventListener('touchmove', move);
       if (y0 == null) return;
       y0 = null;
       if (!active) return;
@@ -40,7 +43,6 @@ export function usePullRefresh(onRefresh) {
       busyRef.current = false; setState({ pull: 0, busy: false }); paint(0, true);
     };
     el.addEventListener('touchstart', start, { passive: true });
-    el.addEventListener('touchmove', move, { passive: false });
     el.addEventListener('touchend', end);
     el.addEventListener('touchcancel', end);
     return () => { el.removeEventListener('touchstart', start); el.removeEventListener('touchmove', move); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end); };

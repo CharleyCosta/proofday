@@ -8,7 +8,7 @@ createRoot(document.getElementById('root')).render(<App />);
 if (window.matchMedia('(pointer: coarse)').matches) {
   const stop = (e) => e.preventDefault();
   for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, stop, { passive: false });
-  document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  // без обработчика touchmove на всём документе: он заставлял iPhone ждать скрипт на каждом движении пальца и гасил инерцию прокрутки
 }
 
 // Ярлык iPhone: iOS отдаёт странице высоту короче экрана (внизу была пустая полоса),
