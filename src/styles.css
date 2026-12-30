@@ -870,3 +870,14 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 .ptr.busy .ptr-spin { display: block; }
 @keyframes ptr-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .ptr-spin { animation-duration: 2s; } }
+
+/* ярлык на iPhone: iOS размывает полосу под часами, поэтому верх экранов опускаем на 36 точек (в браузере как было) */
+@media (display-mode: standalone) {
+  .top { padding-top: calc(max(12px, env(safe-area-inset-top)) + 36px); }
+  .safe-top { padding-top: calc(max(16px, env(safe-area-inset-top)) + 36px); }
+  .rec-head { padding-top: calc(max(16px, env(safe-area-inset-top)) + 36px); }
+  .proof-sheet { padding-top: calc(max(16px, env(safe-area-inset-top)) + 36px); }
+  .start-screen { padding-top: calc(24px + env(safe-area-inset-top) + 36px); }
+  .cf-top { top: calc(12px + env(safe-area-inset-top) + 36px); }
+  .cf-quote { top: calc(68px + env(safe-area-inset-top) + 36px); }
+}
