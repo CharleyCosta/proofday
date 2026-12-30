@@ -1,7 +1,5 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
-/* прозрачный статус-бар iPhone: высота по всему экрану, иначе iOS обрезает низ на высоту статус-бара */
-@supports (height: 100dvh) { html, body, #root { height: 100dvh; } }
 body { background: var(--bg); color: var(--text); font-family: Onest, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -426,6 +424,9 @@ body { background: radial-gradient(120% 55% at 50% -12%, color-mix(in srgb, var(
   transition: transform .35s cubic-bezier(.3,1.3,.5,1), background .35s ease; }
 .theme-switch.is-light .ts-knob { transform: translateX(0); background: #fff; box-shadow: 0 0 8px rgba(0,0,0,0.16); }
 @media (prefers-reduced-motion: reduce) { .ts-knob, .theme-switch svg { transition: none; } }
+/* ночью плашка и кружок сплошного цвета: полупрозрачные просвечивали затемнённый верх фона (градиент под статус-баром в приложении с экрана «Домой») */
+:root:not([data-theme="light"]) .theme-switch { background: #19191a; border-color: #29292a; }
+:root:not([data-theme="light"]) .theme-switch:not(.is-light) .ts-knob { background: #343435; }
 
 .news-text { margin-top: 10px; white-space: pre-line; font-size: 15px; line-height: 1.6; color: var(--text); }
 
