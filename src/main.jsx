@@ -1,8 +1,10 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import './styles.css';
+import { runSplash } from './lib/splash.js';
 
 createRoot(document.getElementById('root')).render(<App />);
+runSplash();
 
 // Телефон: страница не масштабируется пальцами (iOS не слушает user-scalable=no). Зум камеры работает своими обработчиками.
 if (window.matchMedia('(pointer: coarse)').matches) {

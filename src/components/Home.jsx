@@ -12,14 +12,6 @@ const today = () => new Date().toDateString();
 
 // Окно «Как ты сегодня?»: всплывает через пару секунд, раз в день, пока не ответишь.
 
-function Hero() {
-  return (
-    <section className="hero">
-      <h1 className="hero-title">Твой дневник прокрастинатора</h1>
-      <p className="hero-sub">Ставь задачи, подтверждай их пруфами, делись достижениями и вдохновляй других.</p>
-    </section>
-  );
-}
 
 // Окно «Что начнёшь?»: открывается по кнопке «А ты? Начни за 5 секунд».
 // Строка как в Telegram: смахнул влево дальше порога и отпустил — удалено. Под строкой красная подложка «Удалить».
@@ -275,10 +267,7 @@ export default function Home({ me, followingIds, paused, reloadKey, onStart, onF
           <svg className="ptr-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
           <span className="ptr-spin" />
         </div>}
-        <div className="pad-x mt14">
-          <Hero />
-        </div>
-        <div className="mt14 divider-top">
+        <div>
           {error && <div className="error pad">{error}</div>}
           {!tasks && !error && <GlassLoader label="Загружаю ленту" />}
           {tasks && visible.length === 0 && (

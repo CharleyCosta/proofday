@@ -4,8 +4,8 @@
   "description": "Пока ты настраиваешься — кто-то уже делает.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0E0F12",
-  "theme_color": "#0E0F12",
+  "background_color": "#060607",
+  "theme_color": "#060607",
   "icons": [
     {
       "src": "/icon.svg?v=2",
