@@ -473,6 +473,9 @@ html, body { overflow-x: clip; }
 .start-input:focus { box-shadow: inset 0 1px 0 var(--glassHi); }
 .start-inner .btn-accent:disabled { opacity: 1; }
 .start-close { background: transparent; border: 1px solid var(--border2); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+/* две кнопки-пилюли в один ряд: слева отмена, справа «Начать» (шеврон) */
+.start-actions { display: flex; gap: 12px; }
+.start-pill { flex: 1; height: 56px; min-width: 0; padding: 0; border-radius: 28px; display: flex; align-items: center; justify-content: center; }
 .start-input:focus + .start-ph .start-caret { display: none; }
 /* Список задач на экране публикации */
 .rec-items { display: flex; flex-direction: column; gap: 6px; }

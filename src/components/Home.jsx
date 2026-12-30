@@ -159,8 +159,12 @@ export function StartSheet({ onStart, onClose }) {
             </button>
           )}
         </div>
-        <button className="btn btn-accent big full" disabled={!filled.length} onClick={go}>Начать</button>
-        <button className="btn btn-ghost big full start-close" onClick={onClose} aria-label="Закрыть"><span style={{ display: 'inline-flex', verticalAlign: 'middle', position: 'relative', top: 1 }}><IClose size={20} /></span></button>
+        <div className="start-actions">
+          <button className="btn btn-ghost big start-close start-pill" onClick={onClose} aria-label="Закрыть"><IClose size={20} /></button>
+          <button className="btn btn-accent big start-pill" disabled={!filled.length} onClick={go} aria-label="Начать">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.5 6.5l5.5 5.5-5.5 5.5" /></svg>
+          </button>
+        </div>
       </div>
     </div>
   );
