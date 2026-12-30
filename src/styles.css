@@ -883,5 +883,5 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
   /* нижнее меню ближе к полоске «Домой» */
   html, body, #root { height: var(--app-h, 100%); }
   /* меню у самого низа, как в Instagram: полоска «Домой» ложится на его нижнюю часть */
-  .nav { margin-top: -88px; padding-bottom: 12px; }
+  .nav { margin-top: -98px; padding-bottom: 22px; }
 }
