@@ -748,7 +748,8 @@ button.activity-row { width: 100%; border-left: 0; border-right: 0; border-top: 
 /* ярлык на iPhone: экран не тянется резинкой, списки внутри прокручиваются без отскока */
 @media (display-mode: standalone) {
   html, body { overflow: hidden; overscroll-behavior: none; }
-  * { overscroll-behavior-y: none; }
+  /* списки докатываются и мягко пружинят у края, как в родных приложениях iOS; сама страница не тянется */
+  .scroll { overscroll-behavior-y: contain; }
 }
 
 /* без зума двойным тапом (у элементов со своим touch-action он остаётся) */
